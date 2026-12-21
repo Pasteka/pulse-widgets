@@ -46,6 +46,7 @@ final class WeatherData {
         String code;
         double max = Double.NaN;
         double min = Double.NaN;
+        double pop = Double.NaN;
     }
 
     String problem() {

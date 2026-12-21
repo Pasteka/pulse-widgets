@@ -3,6 +3,7 @@ package fr.pulse.widgets;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Insets;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
@@ -14,6 +15,8 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -42,6 +45,9 @@ public class MainActivity extends Activity {
     private TextView cpuResult;
     private TextView usage;
     private TextView battery;
+    private ImageView clockPreview;
+    private FrameLayout previewBox;
+    private LinearLayout swatches;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -63,7 +69,9 @@ public class MainActivity extends Activity {
         setContentView(scroll);
 
         box.addView(title("Pulse"));
-        box.addView(text("Widgets System Pulse et Météo. Pour les ajouter : appui long sur l'écran d'accueil → Widgets → Pulse.", true));
+        box.addView(text("Widget « Pulse » (horloge, date, alarme, puis météo, 5 jours ou système au toucher), "
+                + "et widgets séparés « Météo » et « System Pulse ». Pour les ajouter : appui long sur l'écran "
+                + "d'accueil → Widgets → Pulse.", true));
 
         // --- Météo ---
         box.addView(section("Météo · Breezy Weather"));
@@ -76,6 +84,53 @@ public class MainActivity extends Activity {
                 new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)))));
         box.addView(text("Facultatif : dans Breezy Weather, activez le partage des mises à jour vers Pulse. "
                 + "Le widget se rafraîchira dès que Breezy reçoit de nouvelles prévisions.", true));
+
+        // --- Apparence ---
+        box.addView(section("Apparence"));
+        previewBox = new FrameLayout(this);
+        previewBox.setPadding(px(20), px(16), px(20), px(16));
+        clockPreview = new ImageView(this);
+        previewBox.addView(clockPreview);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        plp.bottomMargin = px(8);
+        box.addView(previewBox, plp);
+
+        box.addView(label("Style de l'horloge"));
+        box.addView(choices(ClockRenderer.STYLE_NAMES, "clock_style", ClockRenderer.DEFAULT_STYLE, true));
+        Switch minutes = new Switch(this);
+        minutes.setText("Minutes en couleur d'accent");
+        minutes.setTextColor(WHITE);
+        minutes.setPadding(0, px(6), 0, px(6));
+        minutes.setChecked(Prefs.getBool(this, "clock_minutes_accent", true));
+        minutes.setOnCheckedChangeListener((b, on) -> {
+            Prefs.putBool(this, "clock_minutes_accent", on);
+            appearanceChanged();
+        });
+        box.addView(minutes);
+
+        box.addView(label("Couleur d'accent"));
+        swatches = new LinearLayout(this);
+        swatches.setOrientation(LinearLayout.HORIZONTAL);
+        swatches.setPadding(0, px(4), 0, px(4));
+        for (int i = 0; i < Theme.ACCENTS.length; i++) {
+            final int index = i;
+            View dot = new View(this);
+            dot.setContentDescription(Theme.ACCENT_NAMES[i]);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(px(34), px(34));
+            dlp.rightMargin = px(10);
+            dot.setOnClickListener(v -> {
+                Prefs.putInt(this, "accent", index);
+                appearanceChanged();
+            });
+            swatches.addView(dot, dlp);
+        }
+        box.addView(swatches);
+
+        box.addView(label("Teinte du fond"));
+        box.addView(choices(Theme.TINT_NAMES, "bg_tint", 0, true));
+        box.addView(label("Opacité du fond"));
+        box.addView(choices(Theme.OPACITY_NAMES, "bg_opacity", 1, false));
 
         // --- Mise à jour ---
         box.addView(section("Mise à jour des widgets"));
@@ -90,12 +145,15 @@ public class MainActivity extends Activity {
             ServiceControl.apply(this);
         });
         box.addView(unlock);
-        box.addView(text("Activé : un petit service attend le déverrouillage et ne fait rien d'autre entre-temps. "
-                + "Désactivé : mise à jour toutes les 15 minutes. La notification du service reste invisible "
-                + "tant que Pulse n'a pas le droit d'envoyer des notifications.", true));
+        box.addView(text("Activé : un petit service attend le déverrouillage et redessine l'horloge à chaque minute, "
+                + "écran allumé seulement. Désactivé : mise à jour toutes les 15 minutes, et l'horloge reprend "
+                + "la police du système. La notification du service reste invisible tant que Pulse n'a pas le "
+                + "droit d'envoyer des notifications.", true));
 
         // --- CPU ---
         box.addView(section("Processeur · diagnostic"));
+        box.addView(text("Android ne donne pas la vraie charge du processeur : Pulse l'estime de trois façons. "
+                + "Le test montre lesquelles fonctionnent sur ce téléphone. Essayez-le au repos, puis en filmant.", true));
         Map<String, String> methods = new LinkedHashMap<>();
         methods.put(Prefs.CPU_AUTO, "Automatique (la première source lisible)");
         methods.put(Prefs.CPU_IDLE, "Veille des cœurs");
@@ -165,7 +223,27 @@ public class MainActivity extends Activity {
         Updater.requestAsync(this, null);
     }
 
+    private void appearanceChanged() {
+        refreshAppearance();
+        Updater.redrawAsync(this, null);
+    }
+
+    private void refreshAppearance() {
+        Theme t = Theme.load(this);
+        previewBox.setBackgroundResource(t.background);
+        clockPreview.setImageBitmap(ClockRenderer.render(this, t, System.currentTimeMillis(), 46));
+        int selected = Prefs.getInt(this, "accent", 0);
+        for (int i = 0; i < swatches.getChildCount(); i++) {
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(Theme.ACCENTS[i]);
+            if (i == selected) g.setStroke(px(3), WHITE);
+            swatches.getChildAt(i).setBackground(g);
+        }
+    }
+
     private void refreshTexts() {
+        refreshAppearance();
         // Consommation de l'appli elle-même (processus courant, service compris).
         long cpuMs = Process.getElapsedCpuTime();
         long upMs = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime();
@@ -250,6 +328,35 @@ public class MainActivity extends Activity {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setPadding(0, px(26), 0, px(8));
         return t;
+    }
+
+    private TextView label(String s) {
+        TextView t = text(s, false);
+        t.setPadding(0, px(12), 0, px(2));
+        return t;
+    }
+
+    /** Liste de choix exclusifs enregistrée dans Prefs sous « key ». */
+    private RadioGroup choices(String[] names, String key, int def, boolean vertical) {
+        RadioGroup g = new RadioGroup(this);
+        g.setOrientation(vertical ? RadioGroup.VERTICAL : RadioGroup.HORIZONTAL);
+        int current = Prefs.getInt(this, key, def);
+        for (int i = 0; i < names.length; i++) {
+            RadioButton rb = new RadioButton(this);
+            rb.setId(View.generateViewId());
+            rb.setText(names[i]);
+            rb.setTextColor(WHITE);
+            rb.setTag(i);
+            g.addView(rb);
+            if (i == current) rb.setChecked(true);
+        }
+        g.setOnCheckedChangeListener((group, checkedId) -> {
+            View rb = group.findViewById(checkedId);
+            if (rb == null || !(rb.getTag() instanceof Integer)) return;
+            Prefs.putInt(this, key, (Integer) rb.getTag());
+            appearanceChanged();
+        });
+        return g;
     }
 
     private TextView text(String s, boolean muted) {

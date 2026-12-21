@@ -14,9 +14,12 @@
     <!-- Lire la météo déjà récupérée par Breezy Weather (accordée à la main, révocable) -->
     <uses-permission android:name="org.breezyweather.READ_PROVIDER" />
 
-    <!-- Seule appli que Pulse a besoin de « voir » -->
+    <!-- Seules applis que Pulse a besoin de « voir » : Breezy Weather et l'appli d'alarmes -->
     <queries>
         <package android:name="org.breezyweather" />
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
     </queries>
 
     <application
@@ -56,6 +59,10 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.NEXT_ALARM_CLOCK_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
             </intent-filter>
         </receiver>
 
@@ -67,6 +74,18 @@
             <intent-filter>
                 <action android:name="org.breezyweather.ACTION_UPDATE_NOTIFIER" />
             </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".PulseWidget"
+            android:exported="false"
+            android:label="@string/widget_pulse_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pulse_info" />
         </receiver>
 
         <receiver

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Page « Système ». -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_system"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/sys_pct"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
+            android:includeFontPadding="false"
+            android:text="41%"
+            android:textColor="@color/text_primary"
+            android:textSize="44sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/sys_status"
+                style="@style/Small"
+                android:ellipsize="end"
+                android:text="Décharge · 2,5 W" />
+
+            <TextView
+                android:id="@+id/sys_autonomy"
+                style="@style/Small"
+                android:ellipsize="end"
+                android:text="≈ 11 h restantes"
+                android:textColor="@color/accent" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/sys_spark"
+            android:layout_width="84dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:scaleType="fitXY" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/sys_bar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:layout_marginTop="10dp"
+        android:indeterminate="false"
+        android:max="100"
+        android:maxHeight="8dp"
+        android:minHeight="8dp"
+        android:progress="41"
+        android:progressDrawable="@drawable/bar" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <LinearLayout style="@style/StatColumn">
+            <TextView android:id="@+id/cpu_val" style="@style/StatValue" android:text="15%" />
+            <TextView style="@style/StatLabel" android:text="CPU" />
+            <ProgressBar android:id="@+id/cpu_bar" style="@style/StatBar" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/StatColumn">
+            <TextView android:id="@+id/ram_val" style="@style/StatValue" android:text="75%" />
+            <TextView style="@style/StatLabel" android:text="RAM" />
+            <ProgressBar android:id="@+id/ram_bar" style="@style/StatBar" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/StatColumn"
+            android:layout_marginEnd="0dp">
+            <TextView android:id="@+id/temp_val" style="@style/StatValue" android:text="29°C" />
+            <TextView style="@style/StatLabel" android:text="Batterie" />
+            <ProgressBar android:id="@+id/temp_bar" style="@style/StatBar" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

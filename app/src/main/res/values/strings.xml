@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse</string>
+    <string name="widget_pulse_name">Pulse (horloge, météo, système)</string>
+    <string name="widget_pulse_desc">Horloge, date et alarme en haut ; météo, 5 jours ou système en dessous, au toucher</string>
     <string name="widget_system_name">System Pulse</string>
     <string name="widget_system_desc">Batterie, processeur, mémoire, température et puissance</string>
     <string name="widget_weather_name">Météo</string>
-    <string name="widget_weather_desc">Heure, météo actuelle, 12 heures et 5 jours, d\'après Breezy Weather</string>
+    <string name="widget_weather_desc">Météo actuelle, 5 prochaines heures et 5 jours, d\'après Breezy Weather</string>
 </resources>

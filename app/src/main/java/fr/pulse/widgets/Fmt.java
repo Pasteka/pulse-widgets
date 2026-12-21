@@ -37,6 +37,34 @@ final class Fmt {
         return f.format(new Date(t)).replace(".", "").toUpperCase(Locale.FRANCE);
     }
 
+    /** « lun. 21 déc. » (heure locale du téléphone) */
+    static String dateMedium(long t) {
+        return new SimpleDateFormat("EEE d MMM", Locale.FRANCE).format(new Date(t));
+    }
+
+    /** « 15h » */
+    static String hourShort(long t, TimeZone tz) {
+        SimpleDateFormat f = new SimpleDateFormat("H'h'", Locale.FRANCE);
+        if (tz != null) f.setTimeZone(tz);
+        return f.format(new Date(t));
+    }
+
+    /** Alarme : « 07:30 » dans les 24 h, sinon « mar. 07:30 ». */
+    static String alarm(long t, long now) {
+        if (t - now < 24 * 3600_000L) return hhmm(t);
+        return new SimpleDateFormat("EEE HH:mm", Locale.FRANCE).format(new Date(t));
+    }
+
+    /** « 45 min », « 3 h 20 », « 11 h » */
+    static String duration(long ms) {
+        long min = Math.max(0, ms / 60_000);
+        if (min < 60) return min + " min";
+        long h = min / 60;
+        long m = min % 60;
+        if (h >= 10 || m == 0) return h + " h";
+        return h + " h " + (m < 10 ? "0" + m : String.valueOf(m));
+    }
+
     static String one(double v) {
         return String.format(Locale.FRANCE, "%.1f", v);
     }

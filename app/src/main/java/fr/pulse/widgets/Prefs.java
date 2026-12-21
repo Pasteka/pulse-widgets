@@ -32,4 +32,32 @@ final class Prefs {
     static void setCpuMethod(Context c, String method) {
         get(c).edit().putString("cpu_method", method).apply();
     }
+
+    // ---------- Apparence ----------
+
+    static int getInt(Context c, String key, int def) {
+        return get(c).getInt(key, def);
+    }
+
+    static void putInt(Context c, String key, int value) {
+        get(c).edit().putInt(key, value).apply();
+    }
+
+    static boolean getBool(Context c, String key, boolean def) {
+        return get(c).getBoolean(key, def);
+    }
+
+    static void putBool(Context c, String key, boolean value) {
+        get(c).edit().putBoolean(key, value).apply();
+    }
+
+    // ---------- Page affichée par chaque widget Pulse ----------
+
+    static int page(Context c, int widgetId) {
+        return get(c).getInt("page_" + widgetId, 0);
+    }
+
+    static void setPage(Context c, int widgetId, int page) {
+        get(c).edit().putInt("page_" + widgetId, page).apply();
+    }
 }

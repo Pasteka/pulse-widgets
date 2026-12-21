@@ -16,10 +16,14 @@ import android.os.Looper;
 
 /**
  * Service résident (mode A). Il ne fait rien en boucle : il attend les signaux du système
- * (déverrouillage, écran éteint, branchement) et ne travaille que quelques millisecondes à chacun.
+ * (déverrouillage, écran allumé ou éteint, minute qui passe écran allumé, branchement)
+ * et ne travaille que quelques millisecondes à chacun.
  * Sa notification n'apparaît pas tant que Pulse n'a pas le droit d'envoyer des notifications.
  */
 public class PulseService extends Service {
+    /** Lu par les widgets : l'horloge en image n'est affichée que si ce service tourne. */
+    static volatile boolean running;
+
     private static final int NOTIF_ID = 1;
     private static final String CHANNEL = "service";
 
@@ -40,6 +44,13 @@ public class PulseService extends Service {
                 case Intent.ACTION_SCREEN_OFF:
                     handler.removeCallbacks(refresh);
                     Updater.recordOnly(c);
+                    break;
+                case Intent.ACTION_SCREEN_ON:
+                case Intent.ACTION_TIME_TICK:
+                case Intent.ACTION_TIME_CHANGED:
+                case Intent.ACTION_TIMEZONE_CHANGED:
+                    // Nouvelle heure dessinée (le « top » de chaque minute n'arrive qu'écran allumé).
+                    Updater.tickAsync(c);
                     break;
                 case Intent.ACTION_POWER_CONNECTED:
                 case Intent.ACTION_POWER_DISCONNECTED:
@@ -63,11 +74,17 @@ public class PulseService extends Service {
 
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_USER_PRESENT);
+        f.addAction(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_TIME_TICK);
+        f.addAction(Intent.ACTION_TIME_CHANGED);
+        f.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         f.addAction(Intent.ACTION_POWER_CONNECTED);
         f.addAction(Intent.ACTION_POWER_DISCONNECTED);
-        // Ces quatre signaux sont réservés au système : aucune autre appli ne peut les envoyer.
+        // Ces signaux sont réservés au système : aucune autre appli ne peut les envoyer.
         registerReceiver(receiver, f, Context.RECEIVER_EXPORTED);
+        running = true;
+        Updater.tickAsync(this);
     }
 
     @Override
@@ -78,6 +95,8 @@ public class PulseService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
+        Updater.redrawAsync(this, null); // repasse à l'horloge du système
         handler.removeCallbacksAndMessages(null);
         try {
             unregisterReceiver(receiver);

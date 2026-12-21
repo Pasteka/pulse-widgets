@@ -1,0 +1,307 @@
+package fr.pulse.widgets;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.provider.AlarmClock;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.view.View;
+import android.widget.RemoteViews;
+
+import java.util.List;
+
+/** Remplit les morceaux communs aux trois widgets : en-tête, onglets, pages Météo / 5 jours / Système. */
+final class Pages {
+    static final int WEATHER = 0;
+    static final int DAYS = 1;
+    static final int SYSTEM = 2;
+
+    private static final int[] TABS = {R.id.tab0, R.id.tab1, R.id.tab2};
+    private static final int[] PAGES = {R.id.page_weather, R.id.page_days, R.id.page_system};
+
+    private static final int[] H_TIME = {R.id.h0_time, R.id.h1_time, R.id.h2_time, R.id.h3_time, R.id.h4_time};
+    private static final int[] H_ICON = {R.id.h0_icon, R.id.h1_icon, R.id.h2_icon, R.id.h3_icon, R.id.h4_icon};
+    private static final int[] H_TEMP = {R.id.h0_temp, R.id.h1_temp, R.id.h2_temp, R.id.h3_temp, R.id.h4_temp};
+    private static final int[] H_POP = {R.id.h0_pop, R.id.h1_pop, R.id.h2_pop, R.id.h3_pop, R.id.h4_pop};
+
+    private static final int[] D_NAME = {R.id.d0_name, R.id.d1_name, R.id.d2_name, R.id.d3_name, R.id.d4_name};
+    private static final int[] D_ICON = {R.id.d0_icon, R.id.d1_icon, R.id.d2_icon, R.id.d3_icon, R.id.d4_icon};
+    private static final int[] D_MAX = {R.id.d0_max, R.id.d1_max, R.id.d2_max, R.id.d3_max, R.id.d4_max};
+    private static final int[] D_MIN = {R.id.d0_min, R.id.d1_min, R.id.d2_min, R.id.d3_min, R.id.d4_min};
+    private static final int[] D_POP = {R.id.d0_pop, R.id.d1_pop, R.id.d2_pop, R.id.d3_pop, R.id.d4_pop};
+
+    private Pages() {}
+
+    static void background(RemoteViews v, Theme t) {
+        v.setInt(R.id.root, "setBackgroundResource", t.background);
+    }
+
+    // ---------- En-tête : horloge, date, alarme, soleil ----------
+
+    static void header(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock) {
+        if (imageClock) {
+            v.setImageViewBitmap(R.id.clock_img, ClockRenderer.render(c, t, now, 46));
+            v.setViewVisibility(R.id.clock_img, View.VISIBLE);
+            v.setViewVisibility(R.id.clock_text, View.GONE);
+        } else {
+            v.setViewVisibility(R.id.clock_img, View.GONE);
+            v.setViewVisibility(R.id.clock_text, View.VISIBLE);
+        }
+        Intent alarms = new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        v.setOnClickPendingIntent(R.id.clock_box, PendingIntent.getActivity(c, 20, alarms, PendingIntent.FLAG_IMMUTABLE));
+
+        v.setTextViewText(R.id.hdr_date, Fmt.dateMedium(now));
+        v.setTextColor(R.id.hdr_date, t.accent);
+
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        AlarmManager.AlarmClockInfo next = am == null ? null : am.getNextAlarmClock();
+        if (next != null) {
+            v.setViewVisibility(R.id.hdr_alarm_row, View.VISIBLE);
+            v.setTextViewText(R.id.hdr_alarm, Fmt.alarm(next.getTriggerTime(), now));
+            v.setTextColor(R.id.hdr_alarm, t.secondary);
+            v.setInt(R.id.hdr_alarm_icon, "setColorFilter", t.secondary);
+        } else {
+            v.setViewVisibility(R.id.hdr_alarm_row, View.GONE);
+        }
+
+        String sun = sunLabel(w, now);
+        v.setViewVisibility(R.id.hdr_sun, sun.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setTextViewText(R.id.hdr_sun, sun);
+        v.setTextColor(R.id.hdr_sun, t.secondary);
+    }
+
+    static String sunLabel(WeatherData w, long now) {
+        if (w == null || Double.isNaN(w.lat) || Double.isNaN(w.lon)) return "";
+        long[] sun = Sun.times(w.lat, w.lon, w.tz, now);
+        if (sun[0] > 0 && now < sun[0]) return "Lever " + Fmt.hhmm(sun[0], w.tz);
+        if (sun[1] > 0 && now < sun[1]) return "Coucher " + Fmt.hhmm(sun[1], w.tz);
+        long[] next = Sun.times(w.lat, w.lon, w.tz, now + 86_400_000L);
+        return next[0] > 0 ? "Lever " + Fmt.hhmm(next[0], w.tz) : "";
+    }
+
+    static boolean isDaylight(WeatherData w, long now) {
+        if (w == null || Double.isNaN(w.lat) || Double.isNaN(w.lon)) return true;
+        long[] sun = Sun.times(w.lat, w.lon, w.tz, now);
+        return sun[0] > 0 && sun[1] > 0 && now >= sun[0] && now < sun[1];
+    }
+
+    // ---------- Onglets ----------
+
+    static void tabs(Context c, RemoteViews v, Theme t, int widgetId, int page) {
+        for (int i = 0; i < TABS.length; i++) {
+            boolean on = i == page;
+            v.setInt(TABS[i], "setBackgroundResource", on ? R.drawable.tab_on : R.drawable.tab_off);
+            v.setTextColor(TABS[i], on ? t.accent : t.secondary);
+            Intent intent = new Intent(c, PulseWidget.class)
+                    .setAction(PulseWidget.ACTION_PAGE)
+                    .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                    .putExtra(PulseWidget.EXTRA_PAGE, i)
+                    .setData(android.net.Uri.parse("pulse://page/" + widgetId + "/" + i));
+            v.setOnClickPendingIntent(TABS[i], PendingIntent.getBroadcast(c, widgetId * 10 + i, intent,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            v.setViewVisibility(PAGES[i], on ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** Toucher la météo ouvre Breezy Weather (ou Pulse s'il y a un souci à régler). */
+    static void weatherClicks(Context c, RemoteViews v, WeatherData w) {
+        Intent breezy = c.getPackageManager().getLaunchIntentForPackage(BreezyClient.PKG);
+        if (breezy == null || w == null || w.state != WeatherData.OK) breezy = new Intent(c, MainActivity.class);
+        breezy.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent openBreezy = PendingIntent.getActivity(c, 21, breezy,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        v.setOnClickPendingIntent(R.id.page_weather, openBreezy);
+        v.setOnClickPendingIntent(R.id.page_days, openBreezy);
+    }
+
+    /** Toucher le système ouvre Pulse. */
+    static void systemClick(Context c, RemoteViews v) {
+        Intent app = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        v.setOnClickPendingIntent(R.id.page_system, PendingIntent.getActivity(c, 22, app,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
+    // ---------- Page Météo ----------
+
+    static void weather(RemoteViews v, WeatherData w, Theme t, long now) {
+        v.setTextColor(R.id.wx_feels, t.accent);
+        v.setTextColor(R.id.wx_minmax, t.secondary);
+        v.setTextColor(R.id.wx_wind, t.secondary);
+        v.setInt(R.id.wx_icon, "setColorFilter", t.accent);
+
+        if (w == null || w.state != WeatherData.OK) {
+            v.setTextViewText(R.id.wx_temp, "—");
+            v.setTextViewText(R.id.wx_feels, "");
+            v.setTextViewText(R.id.wx_minmax, "");
+            v.setTextViewText(R.id.wx_place, w == null ? "Lecture de la météo…" : w.problem());
+            v.setTextViewText(R.id.wx_wind, "");
+            for (int i = 0; i < H_TIME.length; i++) hideHour(v, i);
+            return;
+        }
+
+        v.setImageViewResource(R.id.wx_icon, icon(w.code, isDaylight(w, now)));
+        v.setTextViewText(R.id.wx_temp, Fmt.deg(w.temp));
+        v.setTextViewText(R.id.wx_feels, "Ressenti " + Fmt.deg(Double.isNaN(w.feels) ? w.temp : w.feels));
+        WeatherData.Day today = w.days.isEmpty() ? null : w.days.get(0);
+        v.setTextViewText(R.id.wx_minmax, today == null ? "" : "Min " + Fmt.deg(today.min) + " · Max " + Fmt.deg(today.max));
+
+        SpannableStringBuilder place = new SpannableStringBuilder(w.place);
+        if (w.text != null && !w.text.isEmpty()) {
+            int start = place.length();
+            place.append(w.place.isEmpty() ? "" : " · ").append(w.text);
+            place.setSpan(new ForegroundColorSpan(t.secondary), start, place.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        v.setTextViewText(R.id.wx_place, place);
+
+        StringBuilder wind = new StringBuilder();
+        if (!Double.isNaN(w.windSpeed)) wind.append("Vent ").append(Math.round(w.windSpeed)).append(' ').append(Fmt.speedUnit(w.windUnit));
+        if (!Double.isNaN(w.humidity)) {
+            if (wind.length() > 0) wind.append(" · ");
+            wind.append(Math.round(w.humidity)).append(" %");
+        }
+        v.setTextViewText(R.id.wx_wind, wind.toString());
+
+        // 5 prochaines heures pleines.
+        int col = 0;
+        for (WeatherData.Hour h : w.hours) {
+            if (col >= H_TIME.length) break;
+            if (h.t <= now) continue;
+            v.setViewVisibility(H_TIME[col], View.VISIBLE);
+            v.setViewVisibility(H_ICON[col], View.VISIBLE);
+            v.setViewVisibility(H_TEMP[col], View.VISIBLE);
+            v.setViewVisibility(H_POP[col], View.VISIBLE);
+            v.setTextViewText(H_TIME[col], Fmt.hourShort(h.t, w.tz));
+            v.setTextColor(H_TIME[col], t.secondary);
+            v.setImageViewResource(H_ICON[col], icon(h.code, h.day));
+            v.setInt(H_ICON[col], "setColorFilter", t.accent);
+            v.setTextViewText(H_TEMP[col], Fmt.deg(h.temp));
+            boolean rain = !Double.isNaN(h.pop) && h.pop >= 10;
+            v.setTextViewText(H_POP[col], rain ? Math.round(h.pop) + " %" : "");
+            v.setTextColor(H_POP[col], rain && h.pop >= 50 ? t.accent : t.secondary);
+            col++;
+        }
+        for (; col < H_TIME.length; col++) hideHour(v, col);
+    }
+
+    private static void hideHour(RemoteViews v, int i) {
+        v.setViewVisibility(H_TIME[i], View.INVISIBLE);
+        v.setViewVisibility(H_ICON[i], View.INVISIBLE);
+        v.setViewVisibility(H_TEMP[i], View.INVISIBLE);
+        v.setViewVisibility(H_POP[i], View.INVISIBLE);
+    }
+
+    // ---------- Page 5 jours ----------
+
+    static void days(RemoteViews v, WeatherData w, Theme t, long now) {
+        int n = (w == null || w.state != WeatherData.OK) ? 0 : w.days.size();
+        long today = w == null ? 0 : Sun.dayStart(now, w.tz);
+        for (int i = 0; i < D_NAME.length; i++) {
+            int vis = i < n ? View.VISIBLE : View.INVISIBLE;
+            v.setViewVisibility(D_NAME[i], vis);
+            v.setViewVisibility(D_ICON[i], vis);
+            v.setViewVisibility(D_MAX[i], vis);
+            v.setViewVisibility(D_MIN[i], vis);
+            v.setViewVisibility(D_POP[i], vis);
+            if (i >= n) continue;
+            WeatherData.Day d = w.days.get(i);
+            boolean isToday = Math.abs(d.t - today) < 3 * 3600_000L;
+            v.setTextViewText(D_NAME[i], isToday ? "AUJ." : Fmt.dayShort(d.t, w.tz));
+            v.setTextColor(D_NAME[i], t.accent);
+            v.setImageViewResource(D_ICON[i], icon(d.code, true));
+            v.setInt(D_ICON[i], "setColorFilter", t.accent);
+            v.setTextViewText(D_MAX[i], Fmt.deg(d.max));
+            v.setTextViewText(D_MIN[i], Fmt.deg(d.min));
+            v.setTextColor(D_MIN[i], t.secondary);
+            boolean rain = !Double.isNaN(d.pop) && d.pop >= 10;
+            v.setTextViewText(D_POP[i], rain ? Math.round(d.pop) + " %" : "");
+            v.setTextColor(D_POP[i], rain && d.pop >= 50 ? t.accent : t.secondary);
+        }
+    }
+
+    // ---------- Page Système ----------
+
+    static void system(Context c, RemoteViews v, SystemStats s, Theme t) {
+        ColorStateList accent = ColorStateList.valueOf(t.accent);
+        if (s == null) {
+            v.setTextViewText(R.id.sys_pct, "—");
+            v.setTextViewText(R.id.sys_status, "Lecture…");
+            v.setTextViewText(R.id.sys_autonomy, "");
+            return;
+        }
+        v.setTextViewText(R.id.sys_pct, s.batteryPct >= 0 ? s.batteryPct + "%" : "—");
+        String status = s.statusText();
+        if (!Float.isNaN(s.powerW)) status += " · " + Fmt.one(s.powerW) + " W";
+        v.setTextViewText(R.id.sys_status, status);
+        v.setTextColor(R.id.sys_status, t.secondary);
+        v.setTextViewText(R.id.sys_autonomy, autonomy(c, s));
+        v.setTextColor(R.id.sys_autonomy, t.accent);
+
+        v.setProgressBar(R.id.sys_bar, 100, Math.max(0, s.batteryPct), false);
+        v.setColorStateList(R.id.sys_bar, "setProgressTintList", accent);
+
+        v.setTextViewText(R.id.cpu_val, s.cpuPct >= 0 ? s.cpuPct + "%" : "—");
+        v.setProgressBar(R.id.cpu_bar, 100, Math.max(0, s.cpuPct), false);
+        v.setColorStateList(R.id.cpu_bar, "setProgressTintList", accent);
+
+        v.setTextViewText(R.id.ram_val, s.ramPct >= 0 ? s.ramPct + "%" : "—");
+        v.setProgressBar(R.id.ram_bar, 100, Math.max(0, s.ramPct), false);
+        v.setColorStateList(R.id.ram_bar, "setProgressTintList", accent);
+
+        boolean hasTemp = !Float.isNaN(s.tempC);
+        v.setTextViewText(R.id.temp_val, hasTemp ? Math.round(s.tempC) + "°C" : "—");
+        v.setProgressBar(R.id.temp_bar, 100, hasTemp ? scale(s.tempC, 20, 50) : 0, false);
+        v.setColorStateList(R.id.temp_bar, "setProgressTintList", accent);
+
+        v.setImageViewBitmap(R.id.sys_spark, Charts.sparkline(c, History.load(c), s.time, 84, 40, t.accent));
+    }
+
+    private static String autonomy(Context c, SystemStats s) {
+        switch (s.status) {
+            case android.os.BatteryManager.BATTERY_STATUS_CHARGING:
+                return s.chargeTimeMs > 0 ? "Pleine dans " + Fmt.duration(s.chargeTimeMs) : "En charge";
+            case android.os.BatteryManager.BATTERY_STATUS_FULL:
+                return "Batterie pleine";
+            default:
+                List<long[]> pts = History.load(c);
+                double rate = History.drainPerHour(pts, s.time);
+                if (Double.isNaN(rate) || rate <= 0 || s.batteryPct < 0) return "Autonomie : calcul après 1 h";
+                long ms = Math.round(s.batteryPct / rate * 3600_000);
+                return "≈ " + Fmt.duration(ms) + " restantes · −" + Fmt.one(rate) + " %/h";
+        }
+    }
+
+    private static int scale(double value, double min, double max) {
+        return (int) Math.round(Math.max(0, Math.min(100, (value - min) / (max - min) * 100)));
+    }
+
+    static int icon(String code, boolean day) {
+        if (code == null) return R.drawable.ic_wx_cloudy;
+        switch (code) {
+            case "clear":
+                return day ? R.drawable.ic_wx_clear_day : R.drawable.ic_wx_clear_night;
+            case "partly_cloudy":
+                return day ? R.drawable.ic_wx_partly_day : R.drawable.ic_wx_partly_night;
+            case "rain":
+                return R.drawable.ic_wx_rain;
+            case "snow":
+                return R.drawable.ic_wx_snow;
+            case "sleet":
+            case "hail":
+                return R.drawable.ic_wx_sleet;
+            case "thunder":
+            case "thunderstorm":
+                return R.drawable.ic_wx_thunder;
+            case "fog":
+            case "haze":
+                return R.drawable.ic_wx_fog;
+            case "wind":
+                return R.drawable.ic_wx_wind;
+            default:
+                return R.drawable.ic_wx_cloudy;
+        }
+    }
+}

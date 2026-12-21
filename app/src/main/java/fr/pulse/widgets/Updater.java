@@ -9,19 +9,62 @@ import android.widget.RemoteViews;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Point central : lit les données et redessine tous les widgets, une mise à jour à la fois. */
+/**
+ * Point central. Deux niveaux :
+ *  - mise à jour complète : relit la météo chez Breezy et mesure le système, puis redessine ;
+ *  - redessin : réutilise les dernières données en mémoire (changement de page, minute qui passe).
+ * Une seule opération à la fois.
+ */
 final class Updater {
     private static final String TAG = "Pulse";
     private static final ExecutorService EXEC = Executors.newSingleThreadExecutor();
+
+    private static WeatherData lastWeather;
+    private static SystemStats lastStats;
 
     private Updater() {}
 
     /** Mise à jour complète en arrière-plan ; done (facultatif) est appelé à la fin. */
     static void requestAsync(Context ctx, Runnable done) {
+        run(ctx, done, app -> {
+            refreshData(app);
+            drawAll(app);
+        });
+    }
+
+    /** Redessine avec les données en mémoire (complète si rien n'est encore en mémoire). */
+    static void redrawAsync(Context ctx, Runnable done) {
+        run(ctx, done, app -> {
+            if (lastStats == null) refreshData(app);
+            drawAll(app);
+        });
+    }
+
+    /** Chaque minute, écran allumé : seulement le widget Pulse (nouvelle heure). */
+    static void tickAsync(Context ctx) {
+        run(ctx, null, app -> {
+            AppWidgetManager m = AppWidgetManager.getInstance(app);
+            int[] ids = m.getAppWidgetIds(new ComponentName(app, PulseWidget.class));
+            if (ids.length == 0) return;
+            if (lastStats == null) refreshData(app);
+            drawPulse(app, m, ids, Theme.load(app));
+        });
+    }
+
+    /** Note seulement un point de batterie pour la courbe (écran éteint), sans redessiner. */
+    static void recordOnly(Context ctx) {
+        run(ctx, null, app -> History.record(app, SystemStats.read(app, false)));
+    }
+
+    private interface Job {
+        void run(Context app) throws Exception;
+    }
+
+    private static void run(Context ctx, Runnable done, Job job) {
         final Context app = ctx.getApplicationContext();
         EXEC.execute(() -> {
             try {
-                refreshNow(app);
+                job.run(app);
             } catch (Throwable t) {
                 Log.e(TAG, "Mise à jour échouée", t);
             } finally {
@@ -30,33 +73,41 @@ final class Updater {
         });
     }
 
-    /** Note seulement un point de batterie pour la courbe (écran éteint), sans redessiner. */
-    static void recordOnly(Context ctx) {
-        final Context app = ctx.getApplicationContext();
-        EXEC.execute(() -> {
-            try {
-                History.record(app, SystemStats.read(app, false));
-            } catch (Throwable t) {
-                Log.e(TAG, "Relevé échoué", t);
-            }
-        });
+    private static void refreshData(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int pulse = m.getAppWidgetIds(new ComponentName(c, PulseWidget.class)).length;
+        int weather = m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class)).length;
+        int system = m.getAppWidgetIds(new ComponentName(c, SystemWidget.class)).length;
+
+        if (pulse + weather > 0) {
+            lastWeather = BreezyClient.read(c);
+            // Météo d'abord : c'est instantané, on l'affiche sans attendre la mesure du CPU.
+            if (lastStats != null) drawAll(c);
+        }
+        SystemStats s = SystemStats.read(c, pulse + system > 0);
+        History.record(c, s);
+        lastStats = s;
     }
 
-    private static void refreshNow(Context c) {
+    private static void drawAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-
-        // Météo d'abord : c'est instantané (lecture locale chez Breezy).
-        int[] wx = m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class));
-        if (wx.length > 0) {
-            WeatherData w = BreezyClient.read(c);
-            for (int id : wx) push(m, id, () -> WeatherWidget.build(c, m, id, w));
+        Theme t = Theme.load(c);
+        long now = System.currentTimeMillis();
+        drawPulse(c, m, m.getAppWidgetIds(new ComponentName(c, PulseWidget.class)), t);
+        for (int id : m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class))) {
+            push(m, id, () -> WeatherWidget.build(c, lastWeather, t, now));
         }
+        for (int id : m.getAppWidgetIds(new ComponentName(c, SystemWidget.class))) {
+            push(m, id, () -> SystemWidget.build(c, lastStats, t));
+        }
+    }
 
-        // Puis le système : la mesure du CPU prend environ une seconde.
-        int[] sys = m.getAppWidgetIds(new ComponentName(c, SystemWidget.class));
-        SystemStats s = SystemStats.read(c, sys.length > 0);
-        History.record(c, s);
-        for (int id : sys) push(m, id, () -> SystemWidget.build(c, m, id, s));
+    private static void drawPulse(Context c, AppWidgetManager m, int[] ids, Theme t) {
+        long now = System.currentTimeMillis();
+        boolean imageClock = Prefs.unlockMode(c) && PulseService.running;
+        for (int id : ids) {
+            push(m, id, () -> PulseWidget.build(c, id, lastWeather, lastStats, t, now, imageClock));
+        }
     }
 
     private interface Builder {

@@ -155,6 +155,7 @@ final class BreezyClient {
                 d.code = optStr(o.optJSONObject("day"), "weatherCode");
                 d.max = unit(o, "day", "temperature", "temperature");
                 d.min = unit(o, "night", "temperature", "temperature");
+                d.pop = unit(o, "day", "precipitationProbability", "total");
                 w.days.add(d);
             }
         }

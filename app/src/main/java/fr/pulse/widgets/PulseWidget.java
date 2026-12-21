@@ -1,0 +1,65 @@
+package fr.pulse.widgets;
+
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.RemoteViews;
+
+/** Widget « Pulse » : en-tête fixe (horloge, date, alarme) + pages Météo / 5 jours / Système au toucher. */
+public class PulseWidget extends AppWidgetProvider {
+    static final String ACTION_PAGE = "fr.pulse.widgets.action.PAGE";
+    static final String EXTRA_PAGE = "page";
+
+    @Override
+    public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        ServiceControl.ensure(c);
+        PendingResult r = goAsync();
+        Updater.requestAsync(c, r::finish);
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) {
+        PendingResult r = goAsync();
+        Updater.redrawAsync(c, r::finish);
+    }
+
+    @Override
+    public void onDeleted(Context c, int[] ids) {
+        for (int id : ids) Prefs.get(c).edit().remove("page_" + id).apply();
+    }
+
+    @Override
+    public void onReceive(Context c, Intent intent) {
+        if (ACTION_PAGE.equals(intent.getAction())) {
+            int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+            int page = intent.getIntExtra(EXTRA_PAGE, Pages.WEATHER);
+            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Prefs.setPage(c, id, page);
+            PendingResult r = goAsync();
+            // Changement de page immédiat avec les données en mémoire ;
+            // sur « Système », une mesure fraîche suit dans la seconde.
+            if (page == Pages.SYSTEM) {
+                Updater.redrawAsync(c, null);
+                Updater.requestAsync(c, r::finish);
+            } else {
+                Updater.redrawAsync(c, r::finish);
+            }
+            return;
+        }
+        super.onReceive(c, intent);
+    }
+
+    static RemoteViews build(Context c, int id, WeatherData w, SystemStats s, Theme t, long now, boolean imageClock) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_pulse);
+        Pages.background(v, t);
+        Pages.header(c, v, t, w, now, imageClock);
+        Pages.tabs(c, v, t, id, Prefs.page(c, id));
+        Pages.weather(v, w, t, now);
+        Pages.days(v, w, t, now);
+        Pages.system(c, v, s, t);
+        Pages.weatherClicks(c, v, w);
+        Pages.systemClick(c, v);
+        return v;
+    }
+}

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Page « Météo » : conditions actuelles + 5 prochaines heures. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_weather"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/wx_icon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/ic_wx_cloudy" />
+
+        <TextView
+            android:id="@+id/wx_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="sans-serif-light"
+            android:includeFontPadding="false"
+            android:text="9°"
+            android:textColor="@color/text_primary"
+            android:textSize="44sp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wx_feels"
+                style="@style/Small"
+                android:text="Ressenti 7°"
+                android:textColor="@color/accent" />
+
+            <TextView
+                android:id="@+id/wx_minmax"
+                style="@style/Small"
+                android:text="Min 6° · Max 10°" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wx_place"
+                style="@style/Small"
+                android:ellipsize="end"
+                android:text="Paris · Couvert"
+                android:textColor="@color/text_primary" />
+
+            <TextView
+                android:id="@+id/wx_wind"
+                style="@style/Small"
+                android:ellipsize="end"
+                android:text="Vent 7 km/h · 85 %" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:orientation="horizontal">
+
+        <LinearLayout style="@style/Column">
+            <TextView android:id="@+id/h0_time" style="@style/ColTop" android:text="15h" />
+            <ImageView android:id="@+id/h0_icon" style="@style/ColIcon" />
+            <TextView android:id="@+id/h0_temp" style="@style/ColMain" android:text="9°" />
+            <TextView android:id="@+id/h0_pop" style="@style/ColBottom" android:text="10 %" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Column">
+            <TextView android:id="@+id/h1_time" style="@style/ColTop" android:text="16h" />
+            <ImageView android:id="@+id/h1_icon" style="@style/ColIcon" />
+            <TextView android:id="@+id/h1_temp" style="@style/ColMain" android:text="9°" />
+            <TextView android:id="@+id/h1_pop" style="@style/ColBottom" android:text="20 %" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Column">
+            <TextView android:id="@+id/h2_time" style="@style/ColTop" android:text="17h" />
+            <ImageView android:id="@+id/h2_icon" style="@style/ColIcon" />
+            <TextView android:id="@+id/h2_temp" style="@style/ColMain" android:text="8°" />
+            <TextView android:id="@+id/h2_pop" style="@style/ColBottom" android:text="70 %" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Column">
+            <TextView android:id="@+id/h3_time" style="@style/ColTop" android:text="18h" />
+            <ImageView android:id="@+id/h3_icon" style="@style/ColIcon" />
+            <TextView android:id="@+id/h3_temp" style="@style/ColMain" android:text="8°" />
+            <TextView android:id="@+id/h3_pop" style="@style/ColBottom" android:text="80 %" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Column">
+            <TextView android:id="@+id/h4_time" style="@style/ColTop" android:text="19h" />
+            <ImageView android:id="@+id/h4_icon" style="@style/ColIcon" />
+            <TextView android:id="@+id/h4_temp" style="@style/ColMain" android:text="8°" />
+            <TextView android:id="@+id/h4_pop" style="@style/ColBottom" android:text="40 %" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -21,6 +21,8 @@ final class SystemStats {
     long ramUsed, ramTotal;
     int cpuPct = -1;
     String cpuSource = "";
+    /** Temps restant avant charge complète (ms), -1 si inconnu. */
+    long chargeTimeMs = -1;
 
     static SystemStats read(Context c, boolean measureCpu) {
         SystemStats s = new SystemStats();
@@ -47,6 +49,9 @@ final class SystemStats {
                 long ua = Math.abs((long) cur);
                 if (ua < 10_000) ua *= 1000; // certains appareils donnent des mA
                 if (s.voltageMv > 0) s.powerW = (ua / 1e6f) * (s.voltageMv / 1000f);
+            }
+            if (s.status == BatteryManager.BATTERY_STATUS_CHARGING) {
+                s.chargeTimeMs = bm.computeChargeTimeRemaining();
             }
         }
 

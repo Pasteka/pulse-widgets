@@ -1,9 +1,13 @@
 # Pulse
 
-Deux widgets d'écran d'accueil pour Android (pensés pour GrapheneOS) :
+Widgets d'écran d'accueil pour Android (pensés pour GrapheneOS et Niagara Launcher) :
 
-- **System Pulse** : batterie (niveau, état, puissance, tension, courbe sur 24 h), processeur, mémoire, température.
-- **Météo** : heure, date, lever/coucher du soleil, conditions actuelles, courbe des 12 prochaines heures, 5 jours. Les données viennent de **Breezy Weather**, déjà installé sur le téléphone.
+- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, lever/coucher du soleil) et, en dessous, une page au choix par onglets : **Météo** (actuelle, min/max, 5 prochaines heures), **5 jours**, **Système**.
+- **Météo** et **System Pulse** : les mêmes pages en widgets séparés.
+
+La météo vient de **Breezy Weather**, déjà installé sur le téléphone. Le système : batterie (niveau, état, puissance, autonomie estimée, courbe sur 24 h), processeur, mémoire, température.
+
+Réglages d'apparence dans l'appli : 7 styles d'horloge, couleur d'accent, teinte et opacité du fond.
 
 ## Ce que l'appli peut faire, et rien d'autre
 
@@ -18,8 +22,8 @@ Aucune bibliothèque externe : uniquement les API d'Android.
 
 ## Mise à jour des widgets
 
-- **Mode A (par défaut)** : un service attend le déverrouillage et redessine les widgets à ce moment-là. Il ne fait rien entre-temps.
-- **Mode B** : toutes les 15 minutes, sans service. Interrupteur dans l'appli.
+- **Mode A (par défaut)** : un service attend le déverrouillage et redessine les widgets à ce moment-là ; écran allumé, il redessine aussi l'horloge à chaque minute. Écran éteint, il ne fait rien.
+- **Mode B** : toutes les 15 minutes, sans service, avec l'horloge du système. Interrupteur dans l'appli.
 
 ## Processeur
 
@@ -33,6 +37,10 @@ Android interdit aux applis de lire la charge globale du processeur depuis la ve
 
 Secrets nécessaires (Settings → Secrets and variables → Actions) : `KEYSTORE_BASE64` et `KEYSTORE_PASSWORD`.
 
-## Modifier les icônes
+## Police
 
-Les icônes météo sont générées par `tools/icons.py` (`python3 tools/icons.py android app/src/main/res`).
+L'horloge est dessinée avec **Google Sans Flex**, police libre sous licence SIL Open Font License 1.1 (texte dans `app/src/main/assets/OFL-google-sans-flex.txt`). Un widget ne pouvant pas utiliser de police personnalisée, l'heure est dessinée en image chaque minute, écran allumé.
+
+## Modifier les icônes et les fonds
+
+Les icônes sont générées par `tools/icons.py` (`python3 tools/icons.py android app/src/main/res`), les fonds « verre » par `tools/backgrounds.py`.

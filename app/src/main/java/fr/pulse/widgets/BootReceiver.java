@@ -4,14 +4,22 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Après un redémarrage ou une mise à jour de Pulse : relance le mode choisi et redessine. */
+/**
+ * Signaux du système reçus même quand Pulse dort :
+ *  - redémarrage ou mise à jour de Pulse : relance le mode choisi et met tout à jour ;
+ *  - alarme, heure, fuseau ou langue modifiés : redessine l'en-tête.
+ */
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
         String a = intent.getAction();
-        if (!Intent.ACTION_BOOT_COMPLETED.equals(a) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) return;
-        ServiceControl.ensure(c);
+        if (a == null) return;
         PendingResult r = goAsync();
-        Updater.requestAsync(c, r::finish);
+        if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
+            ServiceControl.ensure(c);
+            Updater.requestAsync(c, r::finish);
+        } else {
+            Updater.redrawAsync(c, r::finish);
+        }
     }
 }
