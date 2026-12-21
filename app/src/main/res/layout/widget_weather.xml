@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wx_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="16dp">
+
+    <!-- Heure et date -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextClock
+            android:id="@+id/wx_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:includeFontPadding="false"
+            android:textColor="@color/text_primary"
+            android:textSize="56sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wx_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.05"
+                android:maxLines="1"
+                android:text="LUN. 21 DÉC."
+                android:textColor="@color/accent"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/wx_sun"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:maxLines="1"
+                android:text="Coucher 16:56"
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/wx_dayline"
+        android:layout_width="match_parent"
+        android:layout_height="18dp"
+        android:layout_marginTop="10dp"
+        android:scaleType="fitXY" />
+
+    <!-- Conditions actuelles + 12 heures -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/wx_icon"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:src="@drawable/ic_wx_cloudy" />
+
+                <TextView
+                    android:id="@+id/wx_temp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:fontFamily="sans-serif-light"
+                    android:includeFontPadding="false"
+                    android:text="6°"
+                    android:textColor="@color/text_primary"
+                    android:textSize="50sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/wx_feels"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/pill"
+                android:maxLines="1"
+                android:paddingStart="12dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="4dp"
+                android:text="Ressenti 1°"
+                android:textColor="@color/accent"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/wx_chart"
+            android:layout_width="0dp"
+            android:layout_height="96dp"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:scaleType="fitXY" />
+    </LinearLayout>
+
+    <!-- Lieu, conditions, vent -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/wx_place"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Breezy Weather"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wx_wind"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/wx_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="10dp"
+        android:background="@color/divider" />
+
+    <!-- Cinq jours -->
+    <LinearLayout
+        android:id="@+id/wx_days"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <LinearLayout style="@style/DayColumn">
+            <TextView android:id="@+id/day0_name" style="@style/DayName" android:text="LUN" />
+            <ImageView android:id="@+id/day0_icon" style="@style/DayIcon" />
+            <TextView android:id="@+id/day0_temp" style="@style/DayTemp" android:text="6°  1°" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/DayColumn">
+            <TextView android:id="@+id/day1_name" style="@style/DayName" android:text="MAR" />
+            <ImageView android:id="@+id/day1_icon" style="@style/DayIcon" />
+            <TextView android:id="@+id/day1_temp" style="@style/DayTemp" android:text="5°  0°" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/DayColumn">
+            <TextView android:id="@+id/day2_name" style="@style/DayName" android:text="MER" />
+            <ImageView android:id="@+id/day2_icon" style="@style/DayIcon" />
+            <TextView android:id="@+id/day2_temp" style="@style/DayTemp" android:text="6°  0°" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/DayColumn">
+            <TextView android:id="@+id/day3_name" style="@style/DayName" android:text="JEU" />
+            <ImageView android:id="@+id/day3_icon" style="@style/DayIcon" />
+            <TextView android:id="@+id/day3_temp" style="@style/DayTemp" android:text="10°  6°" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/DayColumn">
+            <TextView android:id="@+id/day4_name" style="@style/DayName" android:text="VEN" />
+            <ImageView android:id="@+id/day4_icon" style="@style/DayIcon" />
+            <TextView android:id="@+id/day4_temp" style="@style/DayTemp" android:text="11°  1°" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

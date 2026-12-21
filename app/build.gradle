@@ -1,0 +1,55 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Aucune dépendance : l'appli n'utilise que les API d'Android.
+
+android {
+    namespace 'fr.pulse.widgets'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'fr.pulse.widgets'
+        minSdk 34
+        targetSdk 36
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName System.getenv('VERSION_NAME') ?: 'dev'
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('SIGNING_KEYSTORE_PATH')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('SIGNING_STORE_PASSWORD')
+                keyAlias System.getenv('SIGNING_KEY_ALIAS')
+                keyPassword System.getenv('SIGNING_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('SIGNING_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Pas de bloc de métadonnées chiffré par Google dans l'APK.
+    dependenciesInfo {
+        includeInApk false
+        includeInBundle false
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}

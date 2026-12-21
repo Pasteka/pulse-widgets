@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pulse</string>
+    <string name="widget_system_name">System Pulse</string>
+    <string name="widget_system_desc">Batterie, processeur, mémoire, température et puissance</string>
+    <string name="widget_weather_name">Météo</string>
+    <string name="widget_weather_desc">Heure, météo actuelle, 12 heures et 5 jours, d\'après Breezy Weather</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Effet « verre » : fond teinté translucide, plus clair en haut à gauche, liseré clair. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="30dp" />
+    <gradient
+        android:angle="315"
+        android:endColor="#592A3550"
+        android:startColor="#7389A0C0"
+        android:type="linear" />
+    <stroke
+        android:width="1dp"
+        android:color="#38FFFFFF" />
+</shape>

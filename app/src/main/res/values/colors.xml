@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#FFA8C7FA</color>
+    <color name="text_primary">#FFFFFFFF</color>
+    <color name="text_secondary">#FFAFC0DA</color>
+    <color name="divider">#22FFFFFF</color>
+    <color name="track">#26FFFFFF</color>
+    <color name="launcher_bg">#FF0B2545</color>
+</resources>

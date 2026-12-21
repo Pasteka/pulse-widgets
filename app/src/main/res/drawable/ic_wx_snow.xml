@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/icons.py : modifier le script plutôt que ce fichier. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M7 15h10a4 4 0 0 0 0.6-7.95A6 6 0 0 0 6.1 8.6A3.25 3.25 0 0 0 7 15z"
+        android:strokeColor="@color/accent"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M8 18.6h.01M12 20.8h.01M16 18.6h.01"
+        android:strokeColor="@color/accent"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
