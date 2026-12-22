@@ -3,7 +3,7 @@
     android:description="@string/widget_weather_desc"
     android:initialLayout="@layout/widget_weather"
     android:minWidth="250dp"
-    android:minHeight="230dp"
+    android:minHeight="280dp"
     android:minResizeWidth="250dp"
     android:minResizeHeight="200dp"
     android:previewLayout="@layout/widget_weather"

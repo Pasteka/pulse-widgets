@@ -65,6 +65,20 @@ final class Fmt {
         return h + " h " + (m < 10 ? "0" + m : String.valueOf(m));
     }
 
+    /** Autonomie compacte : « 4 h 30 » sous 10 h (à la demi-heure), sinon « 13 h ». */
+    static String durationShort(long ms) {
+        double h = ms / 3600_000.0;
+        if (h < 1) return Math.max(1, Math.round(ms / 60_000.0)) + " min";
+        if (h >= 10) return Math.round(h) + " h";
+        long halves = Math.round(h * 2);
+        return (halves / 2) + (halves % 2 == 1 ? " h 30" : " h");
+    }
+
+    /** « 12,9 Go » */
+    static String gb(long bytes) {
+        return one(bytes / 1073741824.0) + " Go";
+    }
+
     static String one(double v) {
         return String.format(Locale.FRANCE, "%.1f", v);
     }

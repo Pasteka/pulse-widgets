@@ -166,6 +166,39 @@ final class CpuProbe {
         }
     }
 
+    // ---------- Détail par cœur ----------
+
+    static final class Cores {
+        final float[] ratios;   // 0..1 par cœur, dans la plage de fréquences du cœur
+        final float peakGhz;    // fréquence la plus haute du moment
+
+        Cores(float[] ratios, float peakGhz) {
+            this.ratios = ratios;
+            this.peakGhz = peakGhz;
+        }
+    }
+
+    static Cores cores() {
+        int n = Math.min(16, cpuCount());
+        float[] r = new float[n];
+        long peak = 0;
+        int ok = 0;
+        for (int i = 0; i < n; i++) {
+            String base = CPU + "cpu" + i + "/cpufreq/";
+            try {
+                long cur = readLong(base + "scaling_cur_freq");
+                long min = readLong(base + "cpuinfo_min_freq");
+                long max = readLong(base + "cpuinfo_max_freq");
+                r[i] = max > min ? (float) Math.max(0, Math.min(1, (cur - min) / (double) (max - min))) : 0f;
+                peak = Math.max(peak, cur);
+                ok++;
+            } catch (Exception e) {
+                r[i] = 0f;
+            }
+        }
+        return ok == 0 ? null : new Cores(r, peak / 1_000_000f);
+    }
+
     // ---------- API Android 16 ----------
 
     static Result headroom(Context c) {

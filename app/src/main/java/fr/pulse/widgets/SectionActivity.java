@@ -1,0 +1,359 @@
+package fr.pulse.widgets;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Process;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Une catégorie de réglages (ouverte depuis l'accueil ; le geste retour y ramène). */
+public class SectionActivity extends Activity {
+    static final String EXTRA = "section";
+    static final String APPEARANCE = "appearance";
+    static final String CLOCK = "clock";
+    static final String WEATHER = "weather";
+    static final String SYSTEM = "system";
+    static final String UPDATES = "updates";
+    static final String ABOUT = "about";
+
+    private static final int REQ_BREEZY = 7;
+    private static final String[] CPU_METHODS = {Prefs.CPU_AUTO, Prefs.CPU_IDLE, Prefs.CPU_FREQ, Prefs.CPU_HEADROOM};
+    private static final String[] CPU_NAMES = {
+        "Automatique (la première source lisible)", "Veille des cœurs", "Fréquences", "API Android 16"
+    };
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private Ui ui;
+    private String section;
+
+    // Éléments mis à jour à l'affichage
+    private FrameLayout preview;
+    private ImageView previewClock;
+    private LinearLayout swatches;
+    private TextView breezyStatus;
+    private View breezyButton;
+    private TextView cpuResult;
+    private TextView usage;
+    private TextView battery;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        ui = new Ui(this);
+        section = getIntent().getStringExtra(EXTRA);
+        if (section == null) section = APPEARANCE;
+        switch (section) {
+            case CLOCK:
+                buildClock();
+                break;
+            case WEATHER:
+                buildWeather();
+                break;
+            case SYSTEM:
+                buildSystem();
+                break;
+            case UPDATES:
+                buildUpdates();
+                break;
+            case ABOUT:
+                buildAbout();
+                break;
+            default:
+                buildAppearance();
+                break;
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refresh();
+    }
+
+    @Override
+    protected void onDestroy() {
+        io.shutdownNow();
+        super.onDestroy();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        refresh();
+        Updater.requestAsync(this, null);
+    }
+
+    // ---------- Apparence ----------
+
+    private void buildAppearance() {
+        LinearLayout box = ui.screen("Apparence", null, true);
+        addPreview(box);
+
+        ui.caption(box, "Effet du fond");
+        LinearLayout bg = ui.card(box);
+        ui.choices(bg, Theme.BG_NAMES, Prefs.getInt(this, "bg_style", 0), i -> set("bg_style", i));
+        ui.info(bg, "Android ne permet ni flou ni déformation derrière un widget : le « liquid glass » "
+                + "en reprend les reflets (arête claire, épaisseur du verre, coins lumineux).", true);
+
+        ui.caption(box, "Opacité");
+        ui.choices(ui.card(box), Theme.OPACITY_NAMES, Prefs.getInt(this, "bg_opacity", 1), i -> set("bg_opacity", i));
+
+        ui.caption(box, "Couleur d'accent");
+        LinearLayout colors = ui.card(box);
+        swatches = new LinearLayout(this);
+        swatches.setOrientation(LinearLayout.HORIZONTAL);
+        swatches.setPadding(ui.px(16), ui.px(16), ui.px(16), ui.px(16));
+        for (int i = 0; i < Theme.ACCENTS.length; i++) {
+            final int index = i;
+            View dot = new View(this);
+            dot.setContentDescription(Theme.ACCENT_NAMES[i]);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.px(34), ui.px(34));
+            lp.rightMargin = ui.px(10);
+            dot.setOnClickListener(v -> set("accent", index));
+            swatches.addView(dot, lp);
+        }
+        ui.custom(colors, swatches);
+
+        ui.caption(box, "Animations");
+        ui.switchRow(ui.card(box), "Animer la météo et la charge",
+                "Pluie, neige, rayons du soleil, reflet sur la batterie en charge. C'est le lanceur qui anime : "
+                        + "Pulse ne se réveille pas pour ça.",
+                Prefs.getBool(this, "animations", false), (b, on) -> setBool("animations", on));
+    }
+
+    // ---------- Horloge ----------
+
+    private void buildClock() {
+        LinearLayout box = ui.screen("Horloge", null, true);
+        addPreview(box);
+        ui.caption(box, "Style");
+        ui.choices(ui.card(box), ClockRenderer.STYLE_NAMES,
+                Prefs.getInt(this, "clock_style", ClockRenderer.DEFAULT_STYLE), i -> set("clock_style", i));
+        ui.caption(box, "Couleurs");
+        ui.switchRow(ui.card(box), "Minutes en couleur d'accent", null,
+                Prefs.getBool(this, "clock_minutes_accent", true), (b, on) -> setBool("clock_minutes_accent", on));
+        ui.caption(box, "Bon à savoir");
+        ui.info(ui.card(box), "Les styles A à G sont dessinés en image avec Google Sans Flex, redessinés chaque "
+                + "minute écran allumé. Le style H laisse Android tenir l'heure lui-même : aucun redessin. "
+                + "S'il affiche une police ordinaire, c'est qu'Android refuse la police dans les widgets.", true);
+    }
+
+    // ---------- Météo ----------
+
+    private void buildWeather() {
+        LinearLayout box = ui.screen("Météo", "Les données viennent de Breezy Weather", true);
+        LinearLayout card = ui.card(box);
+        breezyStatus = ui.info(card, "Lecture…", false);
+        breezyButton = ui.button(card, "Autoriser l'accès à Breezy Weather",
+                v -> requestPermissions(new String[] {BreezyClient.PERMISSION}, REQ_BREEZY));
+        ui.button(card, "Permissions de Pulse", v -> startActivity(new Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+        ui.caption(box, "Facultatif");
+        ui.info(ui.card(box), "Dans Breezy Weather, activez le partage des mises à jour vers Pulse : le widget se "
+                + "rafraîchira dès que Breezy reçoit de nouvelles prévisions.", true);
+    }
+
+    // ---------- Système ----------
+
+    private void buildSystem() {
+        LinearLayout box = ui.screen("Système", null, true);
+        ui.caption(box, "Mémoire");
+        ui.switchRow(ui.card(box), "RAM en gigaoctets", "Afficher la mémoire utilisée en Go plutôt qu'en %",
+                Prefs.getBool(this, "ram_gb", false), (b, on) -> setBool("ram_gb", on));
+
+        ui.caption(box, "Processeur");
+        LinearLayout cpu = ui.card(box);
+        ui.info(cpu, "Android ne donne pas la vraie charge du processeur : Pulse l'estime. Les fréquences des "
+                + "cœurs sont la source la plus fiable sous GrapheneOS.", true);
+        int current = 0;
+        for (int i = 0; i < CPU_METHODS.length; i++) if (CPU_METHODS[i].equals(Prefs.cpuMethod(this))) current = i;
+        ui.choices(cpu, CPU_NAMES, current, i -> {
+            Prefs.setCpuMethod(this, CPU_METHODS[i]);
+            Updater.requestAsync(this, null);
+        });
+        ui.button(cpu, "Tester les trois sources", v -> runCpuTest());
+        cpuResult = ui.info(cpu, "", false);
+        cpuResult.setVisibility(View.GONE);
+
+        ui.caption(box, "Batterie · valeurs brutes");
+        battery = ui.info(ui.card(box), "", false);
+    }
+
+    // ---------- Mise à jour et consommation ----------
+
+    private void buildUpdates() {
+        LinearLayout box = ui.screen("Mise à jour", null, true);
+        ui.caption(box, "Rafraîchissement");
+        LinearLayout card = ui.card(box);
+        ui.switchRow(card, "Au déverrouillage", "Service résident ; l'heure en image est redessinée chaque minute, "
+                + "écran allumé seulement", Prefs.unlockMode(this), (b, on) -> {
+                    Prefs.setUnlockMode(this, on);
+                    ServiceControl.apply(this);
+                });
+        ui.info(card, "Désactivé : mise à jour toutes les 15 minutes et horloge du système. La notification du "
+                + "service reste invisible tant que Pulse n'a pas le droit d'envoyer des notifications.", true);
+
+        ui.caption(box, "Consommation de Pulse");
+        LinearLayout use = ui.card(box);
+        usage = ui.info(use, "", false);
+        ui.button(use, "Actualiser", v -> refresh());
+    }
+
+    // ---------- Confidentialité et à propos ----------
+
+    private void buildAbout() {
+        LinearLayout box = ui.screen("Confidentialité", null, true);
+        ui.caption(box, "Ce que Pulse peut faire");
+        ui.info(ui.card(box), "• Aucun accès Internet : la permission n'est pas déclarée.\n"
+                + "• Ni localisation, ni capteurs, ni fichiers, ni contacts, ni agenda.\n"
+                + "• Lecture seule de la météo de Breezy Weather (révocable).\n"
+                + "• Un service résident pour la mise à jour au déverrouillage.\n"
+                + "Tout reste sur le téléphone.", false);
+        ui.caption(box, "Licences");
+        ui.info(ui.card(box), "Police de l'horloge : Google Sans Flex, sous licence SIL Open Font License 1.1 "
+                + "(texte complet inclus dans l'appli). Idées d'interface inspirées de Nightshore, "
+                + "réécrites sans reprise de code.", true);
+        ui.caption(box, "Version");
+        String version = "?";
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            version = pi.versionName + " (" + pi.getLongVersionCode() + ")";
+        } catch (Exception ignored) {
+            // sans importance
+        }
+        ui.info(ui.card(box), "Pulse " + version, false);
+    }
+
+    // ---------- Aperçu (fond + horloge) ----------
+
+    private void addPreview(LinearLayout box) {
+        preview = new FrameLayout(this);
+        preview.setPadding(ui.px(22), ui.px(20), ui.px(22), ui.px(20));
+        previewClock = new ImageView(this);
+        preview.addView(previewClock, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.START));
+        // Fond d'écran factice derrière l'aperçu, pour juger la transparence.
+        FrameLayout backdrop = new FrameLayout(this);
+        GradientDrawable wall = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[] {0xFF3A2D9E, 0xFF1B2A8C, 0xFF0A0F3D});
+        wall.setCornerRadius(ui.px(24));
+        backdrop.setBackground(wall);
+        backdrop.setPadding(ui.px(14), ui.px(14), ui.px(14), ui.px(14));
+        backdrop.addView(preview);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = ui.px(8);
+        box.addView(backdrop, lp);
+    }
+
+    // ---------- Mises à jour de l'affichage ----------
+
+    private void set(String key, int value) {
+        Prefs.putInt(this, key, value);
+        refresh();
+        Updater.redrawAsync(this, null);
+    }
+
+    private void setBool(String key, boolean value) {
+        Prefs.putBool(this, key, value);
+        refresh();
+        Updater.redrawAsync(this, null);
+    }
+
+    private void refresh() {
+        Theme t = Theme.load(this);
+        if (preview != null) {
+            preview.setBackgroundResource(t.background);
+            previewClock.setImageBitmap(ClockRenderer.render(this, t, System.currentTimeMillis(), 46));
+        }
+        if (swatches != null) {
+            int selected = Prefs.getInt(this, "accent", 0);
+            for (int i = 0; i < swatches.getChildCount(); i++) {
+                GradientDrawable g = new GradientDrawable();
+                g.setShape(GradientDrawable.OVAL);
+                g.setColor(Theme.ACCENTS[i]);
+                if (i == selected) g.setStroke(ui.px(3), Ui.WHITE);
+                swatches.getChildAt(i).setBackground(g);
+            }
+        }
+        if (breezyStatus != null) {
+            breezyButton.setVisibility(BreezyClient.installed(this) && !BreezyClient.permitted(this)
+                    ? View.VISIBLE : View.GONE);
+            io.execute(() -> {
+                WeatherData w = BreezyClient.read(this);
+                String msg;
+                if (w.state == WeatherData.OK) {
+                    msg = "✓ Accès autorisé · " + w.place
+                            + (w.refreshTime > 0 ? "\nDonnées de Breezy mises à jour à " + Fmt.hhmm(w.refreshTime) : "")
+                            + "\n" + w.hours.size() + " heures et " + w.days.size() + " jours de prévisions lus.";
+                } else {
+                    msg = w.problem();
+                }
+                main.post(() -> breezyStatus.setText(msg));
+            });
+        }
+        if (battery != null) {
+            SystemStats s = SystemStats.read(this, false);
+            battery.setText("Niveau : " + s.batteryPct + " % · " + s.statusText()
+                    + "\nTension : " + s.voltageMv + " mV"
+                    + "\nCourant brut : " + (s.currentRaw == Integer.MIN_VALUE ? "indisponible" : s.currentRaw + " µA")
+                    + "\nPuissance : " + (Float.isNaN(s.powerW) ? "—" : Fmt.two(s.powerW) + " W")
+                    + "\nTempérature batterie : " + (Float.isNaN(s.tempC) ? "—" : Fmt.one(s.tempC) + " °C")
+                    + " · " + s.thermalText()
+                    + "\nRAM : " + s.ramPct + " % (" + Fmt.gb(s.ramUsed) + " sur " + Fmt.gb(s.ramTotal) + ")");
+        }
+        if (usage != null) {
+            long cpuMs = Process.getElapsedCpuTime();
+            long upMs = SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime();
+            usage.setText("Depuis son dernier démarrage, il y a " + duration(upMs) + ", Pulse a utilisé "
+                    + Fmt.one(cpuMs / 1000.0) + " s de calcul au total.\n"
+                    + "À comparer avec Réglages → Batterie → Utilisation de la batterie.");
+        }
+    }
+
+    private void runCpuTest() {
+        cpuResult.setVisibility(View.VISIBLE);
+        cpuResult.setText("Mesure en cours (2 secondes)…");
+        io.execute(() -> {
+            CpuProbe.Result idle = CpuProbe.idle();
+            CpuProbe.Result freq = CpuProbe.freq();
+            CpuProbe.Result head = CpuProbe.headroom(this);
+            CpuProbe.Cores cores = CpuProbe.cores();
+            String msg = "Cœurs détectés : " + CpuProbe.cpuCount()
+                    + (cores == null ? "" : " · " + Fmt.one(cores.peakGhz) + " GHz au plus haut")
+                    + "\nVeille des cœurs : " + show(idle)
+                    + "\nFréquences : " + show(freq)
+                    + "\nAPI Android 16 : " + show(head)
+                    + "\n\nAstuce : testez au repos, puis en filmant ; la source qui réagit logiquement est la bonne.";
+            main.post(() -> cpuResult.setText(msg));
+        });
+    }
+
+    private static String show(CpuProbe.Result r) {
+        return r == null ? "illisible sur ce téléphone" : r.pct + " %";
+    }
+
+    private static String duration(long ms) {
+        long min = ms / 60_000;
+        if (min < 60) return min + " min";
+        long h = min / 60;
+        if (h < 48) return h + " h " + (min % 60) + " min";
+        return (h / 24) + " jours";
+    }
+}

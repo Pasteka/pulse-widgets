@@ -6,6 +6,11 @@ import android.content.Context;
 import android.util.Log;
 import android.widget.RemoteViews;
 
+import android.os.Bundle;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -21,6 +26,8 @@ final class Updater {
 
     private static WeatherData lastWeather;
     private static SystemStats lastStats;
+    /** Dernière empreinte envoyée à chaque widget : rien n'est redessiné si elle n'a pas changé. */
+    private static final Map<Integer, String> lastFp = new HashMap<>();
 
     private Updater() {}
 
@@ -94,29 +101,59 @@ final class Updater {
         Theme t = Theme.load(c);
         long now = System.currentTimeMillis();
         drawPulse(c, m, m.getAppWidgetIds(new ComponentName(c, PulseWidget.class)), t);
+        String base = t.fingerprint() + "|" + weatherFp() + "|" + (now / 3600_000L);
         for (int id : m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class))) {
-            push(m, id, () -> WeatherWidget.build(c, lastWeather, t, now));
+            push(m, id, base + "|" + sizeFp(m, id), () -> WeatherWidget.build(c, m, id, lastWeather, t, now));
         }
+        String sys = t.fingerprint() + "|" + statsFp() + "|" + (lastStats == null ? 0 : lastStats.time / 60_000L);
         for (int id : m.getAppWidgetIds(new ComponentName(c, SystemWidget.class))) {
-            push(m, id, () -> SystemWidget.build(c, lastStats, t));
+            push(m, id, sys + "|" + sizeFp(m, id), () -> SystemWidget.build(c, lastStats, t));
         }
     }
 
     private static void drawPulse(Context c, AppWidgetManager m, int[] ids, Theme t) {
         long now = System.currentTimeMillis();
         boolean imageClock = Prefs.unlockMode(c) && PulseService.running;
+        // L'heure dessinée en image change chaque minute ; l'horloge native, elle, se met à jour seule.
+        boolean drawnClock = imageClock && !ClockRenderer.isNative(t);
+        String base = t.fingerprint() + "|" + weatherFp() + "|" + statsFp() + "|" + imageClock
+                + "|" + (drawnClock ? now / 60_000L : now / 3600_000L) + "|" + Pages.nextAlarm(c)
+                + "|" + Pages.sunLabel(lastWeather, now);
         for (int id : ids) {
-            push(m, id, () -> PulseWidget.build(c, id, lastWeather, lastStats, t, now, imageClock));
+            String fp = base + "|" + Prefs.page(c, id) + "|" + sizeFp(m, id);
+            push(m, id, fp, () -> PulseWidget.build(c, m, id, lastWeather, lastStats, t, now, imageClock));
         }
+    }
+
+    private static String weatherFp() {
+        WeatherData w = lastWeather;
+        return w == null ? "-" : w.state + "/" + w.refreshTime + "/" + w.place;
+    }
+
+    private static String statsFp() {
+        SystemStats s = lastStats;
+        if (s == null) return "-";
+        return s.batteryPct + "/" + s.status + "/" + s.cpuPct + "/" + s.ramPct + "/" + Math.round(s.tempC)
+                + "/" + Math.round(s.powerW * 10) + "/" + s.thermal + "/" + Arrays.hashCode(s.cores)
+                + "/" + (s.time / 300_000L);
+    }
+
+    private static String sizeFp(AppWidgetManager m, int id) {
+        Bundle o = m.getAppWidgetOptions(id);
+        if (o == null) return "";
+        return o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) + "x"
+                + o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
     }
 
     private interface Builder {
         RemoteViews build();
     }
 
-    private static void push(AppWidgetManager m, int id, Builder b) {
+    private static void push(AppWidgetManager m, int id, String fp, Builder b) {
+        if (fp != null && fp.equals(lastFp.get(id))) return;
         try {
             m.updateAppWidget(id, b.build());
+            lastFp.put(id, fp);
         } catch (Throwable t) {
             Log.e(TAG, "Widget " + id + " non redessiné", t);
         }

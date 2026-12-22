@@ -2,18 +2,23 @@ package fr.pulse.widgets;
 
 import android.content.Context;
 
-/** Couleurs et style choisis dans l'appli (valeurs par défaut = celles de la version 1). */
+/** Couleurs et styles choisis dans l'appli. */
 final class Theme {
     static final String[] ACCENT_NAMES = {"Bleu ciel", "Lavande", "Menthe", "Pêche", "Ambre", "Rose", "Blanc"};
     static final int[] ACCENTS = {0xFFA8C7FA, 0xFFC8B6FF, 0xFF9FE1CB, 0xFFF5C4B3, 0xFFFAC775, 0xFFF4C0D1, 0xFFE8ECF4};
 
-    static final String[] TINT_NAMES = {"Bleu", "Lavande", "Graphite", "Nuit"};
+    static final String[] BG_NAMES = {
+        "Liquid glass", "Liquid glass lavande", "Verre classique", "Verre nuit", "Contour seul", "Transparent"
+    };
     static final String[] OPACITY_NAMES = {"Légère", "Normale", "Forte"};
+    /** Styles réglables en opacité (les deux derniers ne le sont pas). */
     private static final int[][] BACKGROUNDS = {
-        {R.drawable.widget_bg_bleu_legere, R.drawable.widget_bg_bleu_normale, R.drawable.widget_bg_bleu_forte},
-        {R.drawable.widget_bg_lavande_legere, R.drawable.widget_bg_lavande_normale, R.drawable.widget_bg_lavande_forte},
-        {R.drawable.widget_bg_graphite_legere, R.drawable.widget_bg_graphite_normale, R.drawable.widget_bg_graphite_forte},
-        {R.drawable.widget_bg_nuit_legere, R.drawable.widget_bg_nuit_normale, R.drawable.widget_bg_nuit_forte},
+        {R.drawable.glass_liquid_legere, R.drawable.glass_liquid_normale, R.drawable.glass_liquid_forte},
+        {R.drawable.glass_lavande_legere, R.drawable.glass_lavande_normale, R.drawable.glass_lavande_forte},
+        {R.drawable.glass_classique_legere, R.drawable.glass_classique_normale, R.drawable.glass_classique_forte},
+        {R.drawable.glass_nuit_legere, R.drawable.glass_nuit_normale, R.drawable.glass_nuit_forte},
+        {R.drawable.glass_contour, R.drawable.glass_contour, R.drawable.glass_contour},
+        {R.drawable.glass_transparent, R.drawable.glass_transparent, R.drawable.glass_transparent},
     };
 
     static final int PRIMARY = 0xFFFFFFFF;
@@ -22,24 +27,32 @@ final class Theme {
     final int accent;
     final int secondary;
     final int background;
-    final int clockStyle;    // index dans ClockRenderer.STYLE_NAMES
+    final int clockStyle;      // index dans ClockRenderer.STYLE_NAMES
     final boolean minutesAccent;
+    final boolean animations;
+    final boolean ramInGb;
 
-    private Theme(int accent, int background, int clockStyle, boolean minutesAccent) {
+    private Theme(Context c, int accent, int background, int clockStyle) {
         this.accent = accent;
         this.secondary = blend(accent, 0xFFC0C8D6, 0.65f);
         this.background = background;
         this.clockStyle = clockStyle;
-        this.minutesAccent = minutesAccent;
+        this.minutesAccent = Prefs.getBool(c, "clock_minutes_accent", true);
+        this.animations = Prefs.getBool(c, "animations", false);
+        this.ramInGb = Prefs.getBool(c, "ram_gb", false);
     }
 
     static Theme load(Context c) {
         int a = clamp(Prefs.getInt(c, "accent", 0), ACCENTS.length);
-        int t = clamp(Prefs.getInt(c, "bg_tint", 0), BACKGROUNDS.length);
+        int s = clamp(Prefs.getInt(c, "bg_style", 0), BACKGROUNDS.length);
         int o = clamp(Prefs.getInt(c, "bg_opacity", 1), 3);
-        return new Theme(ACCENTS[a], BACKGROUNDS[t][o],
-                clamp(Prefs.getInt(c, "clock_style", ClockRenderer.DEFAULT_STYLE), ClockRenderer.STYLE_NAMES.length),
-                Prefs.getBool(c, "clock_minutes_accent", true));
+        return new Theme(c, ACCENTS[a], BACKGROUNDS[s][o],
+                clamp(Prefs.getInt(c, "clock_style", ClockRenderer.DEFAULT_STYLE), ClockRenderer.STYLE_NAMES.length));
+    }
+
+    /** Empreinte des réglages, pour ne pas redessiner un widget inchangé. */
+    String fingerprint() {
+        return accent + "/" + background + "/" + clockStyle + "/" + minutesAccent + "/" + animations + "/" + ramInGb;
     }
 
     /** Couleur intermédiaire : part = poids de b. */

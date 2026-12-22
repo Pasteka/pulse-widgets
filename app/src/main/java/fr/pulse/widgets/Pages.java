@@ -2,9 +2,13 @@ package fr.pulse.widgets;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Bundle;
 import android.provider.AlarmClock;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -14,13 +18,15 @@ import android.widget.RemoteViews;
 
 import java.util.List;
 
-/** Remplit les morceaux communs aux trois widgets : en-tête, onglets, pages Météo / 5 jours / Système. */
+/** Remplit les morceaux communs aux widgets : en-tête, onglets, pages Météo / Prévisions / Système. */
 final class Pages {
     static final int WEATHER = 0;
     static final int DAYS = 1;
     static final int SYSTEM = 2;
 
     private static final int[] TABS = {R.id.tab0, R.id.tab1, R.id.tab2};
+    private static final int[] TAB_ICONS = {R.id.tab0_icon, R.id.tab1_icon, R.id.tab2_icon};
+    private static final int[] TAB_LABELS = {R.id.tab0_label, R.id.tab1_label, R.id.tab2_label};
     private static final int[] PAGES = {R.id.page_weather, R.id.page_days, R.id.page_system};
 
     private static final int[] H_TIME = {R.id.h0_time, R.id.h1_time, R.id.h2_time, R.id.h3_time, R.id.h4_time};
@@ -28,11 +34,14 @@ final class Pages {
     private static final int[] H_TEMP = {R.id.h0_temp, R.id.h1_temp, R.id.h2_temp, R.id.h3_temp, R.id.h4_temp};
     private static final int[] H_POP = {R.id.h0_pop, R.id.h1_pop, R.id.h2_pop, R.id.h3_pop, R.id.h4_pop};
 
-    private static final int[] D_NAME = {R.id.d0_name, R.id.d1_name, R.id.d2_name, R.id.d3_name, R.id.d4_name};
-    private static final int[] D_ICON = {R.id.d0_icon, R.id.d1_icon, R.id.d2_icon, R.id.d3_icon, R.id.d4_icon};
-    private static final int[] D_MAX = {R.id.d0_max, R.id.d1_max, R.id.d2_max, R.id.d3_max, R.id.d4_max};
-    private static final int[] D_MIN = {R.id.d0_min, R.id.d1_min, R.id.d2_min, R.id.d3_min, R.id.d4_min};
-    private static final int[] D_POP = {R.id.d0_pop, R.id.d1_pop, R.id.d2_pop, R.id.d3_pop, R.id.d4_pop};
+    private static final int[] F_NAME = {R.id.f0_name, R.id.f1_name, R.id.f2_name, R.id.f3_name, R.id.f4_name};
+    private static final int[] F_ICON = {R.id.f0_icon, R.id.f1_icon, R.id.f2_icon, R.id.f3_icon, R.id.f4_icon};
+    private static final int[] F_POP = {R.id.f0_pop, R.id.f1_pop, R.id.f2_pop, R.id.f3_pop, R.id.f4_pop};
+    private static final int[] F_MIN = {R.id.f0_min, R.id.f1_min, R.id.f2_min, R.id.f3_min, R.id.f4_min};
+    private static final int[] F_BAR = {R.id.f0_bar, R.id.f1_bar, R.id.f2_bar, R.id.f3_bar, R.id.f4_bar};
+    private static final int[] F_MAX = {R.id.f0_max, R.id.f1_max, R.id.f2_max, R.id.f3_max, R.id.f4_max};
+
+    private static final int[] FX = {R.id.fx_rain, R.id.fx_snow, R.id.fx_sun};
 
     private Pages() {}
 
@@ -40,16 +49,25 @@ final class Pages {
         v.setInt(R.id.root, "setBackgroundResource", t.background);
     }
 
+    /** Largeur du widget en dp (portrait). */
+    static int widthDp(AppWidgetManager m, int id) {
+        Bundle o = m.getAppWidgetOptions(id);
+        int w = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        return w > 0 ? w : 340;
+    }
+
     // ---------- En-tête : horloge, date, alarme, soleil ----------
 
     static void header(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock) {
-        if (imageClock) {
+        boolean image = imageClock && !ClockRenderer.isNative(t);
+        if (image) {
             v.setImageViewBitmap(R.id.clock_img, ClockRenderer.render(c, t, now, 46));
             v.setViewVisibility(R.id.clock_img, View.VISIBLE);
-            v.setViewVisibility(R.id.clock_text, View.GONE);
+            v.setViewVisibility(R.id.clock_native, View.GONE);
         } else {
             v.setViewVisibility(R.id.clock_img, View.GONE);
-            v.setViewVisibility(R.id.clock_text, View.VISIBLE);
+            v.setViewVisibility(R.id.clock_native, View.VISIBLE);
+            v.setTextColor(R.id.clock_m, t.minutesAccent ? t.accent : Theme.PRIMARY);
         }
         Intent alarms = new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         v.setOnClickPendingIntent(R.id.clock_box, PendingIntent.getActivity(c, 20, alarms, PendingIntent.FLAG_IMMUTABLE));
@@ -74,6 +92,13 @@ final class Pages {
         v.setTextColor(R.id.hdr_sun, t.secondary);
     }
 
+    /** Prochaine alarme (pour l'empreinte : le widget change si elle change). */
+    static long nextAlarm(Context c) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        AlarmManager.AlarmClockInfo next = am == null ? null : am.getNextAlarmClock();
+        return next == null ? 0 : next.getTriggerTime();
+    }
+
     static String sunLabel(WeatherData w, long now) {
         if (w == null || Double.isNaN(w.lat) || Double.isNaN(w.lon)) return "";
         long[] sun = Sun.times(w.lat, w.lon, w.tz, now);
@@ -95,12 +120,13 @@ final class Pages {
         for (int i = 0; i < TABS.length; i++) {
             boolean on = i == page;
             v.setInt(TABS[i], "setBackgroundResource", on ? R.drawable.tab_on : R.drawable.tab_off);
-            v.setTextColor(TABS[i], on ? t.accent : t.secondary);
+            v.setInt(TAB_ICONS[i], "setColorFilter", on ? t.accent : t.secondary);
+            v.setViewVisibility(TAB_LABELS[i], on ? View.VISIBLE : View.GONE);
             Intent intent = new Intent(c, PulseWidget.class)
                     .setAction(PulseWidget.ACTION_PAGE)
-                    .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                     .putExtra(PulseWidget.EXTRA_PAGE, i)
-                    .setData(android.net.Uri.parse("pulse://page/" + widgetId + "/" + i));
+                    .setData(Uri.parse("pulse://page/" + widgetId + "/" + i));
             v.setOnClickPendingIntent(TABS[i], PendingIntent.getBroadcast(c, widgetId * 10 + i, intent,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             v.setViewVisibility(PAGES[i], on ? View.VISIBLE : View.GONE);
@@ -131,7 +157,12 @@ final class Pages {
         v.setTextColor(R.id.wx_feels, t.accent);
         v.setTextColor(R.id.wx_minmax, t.secondary);
         v.setTextColor(R.id.wx_wind, t.secondary);
+        v.setTextColor(R.id.wx_hum, t.secondary);
         v.setInt(R.id.wx_icon, "setColorFilter", t.accent);
+        v.setInt(R.id.wx_wind_icon, "setColorFilter", t.secondary);
+        v.setInt(R.id.wx_hum_icon, "setColorFilter", t.secondary);
+        for (int fx : FX) v.setViewVisibility(fx, View.GONE);
+        v.setViewVisibility(R.id.wx_icon, View.VISIBLE);
 
         if (w == null || w.state != WeatherData.OK) {
             v.setTextViewText(R.id.wx_temp, "—");
@@ -139,11 +170,22 @@ final class Pages {
             v.setTextViewText(R.id.wx_minmax, "");
             v.setTextViewText(R.id.wx_place, w == null ? "Lecture de la météo…" : w.problem());
             v.setTextViewText(R.id.wx_wind, "");
+            v.setTextViewText(R.id.wx_hum, "");
+            v.setViewVisibility(R.id.wx_wind_icon, View.GONE);
+            v.setViewVisibility(R.id.wx_hum_icon, View.GONE);
             for (int i = 0; i < H_TIME.length; i++) hideHour(v, i);
             return;
         }
 
-        v.setImageViewResource(R.id.wx_icon, icon(w.code, isDaylight(w, now)));
+        boolean day = isDaylight(w, now);
+        v.setImageViewResource(R.id.wx_icon, icon(w.code, day));
+        if (t.animations) {
+            int fx = fxFor(w.code, day);
+            if (fx != 0) {
+                v.setViewVisibility(fx, View.VISIBLE);
+                v.setViewVisibility(R.id.wx_icon, View.INVISIBLE);
+            }
+        }
         v.setTextViewText(R.id.wx_temp, Fmt.deg(w.temp));
         v.setTextViewText(R.id.wx_feels, "Ressenti " + Fmt.deg(Double.isNaN(w.feels) ? w.temp : w.feels));
         WeatherData.Day today = w.days.isEmpty() ? null : w.days.get(0);
@@ -157,13 +199,12 @@ final class Pages {
         }
         v.setTextViewText(R.id.wx_place, place);
 
-        StringBuilder wind = new StringBuilder();
-        if (!Double.isNaN(w.windSpeed)) wind.append("Vent ").append(Math.round(w.windSpeed)).append(' ').append(Fmt.speedUnit(w.windUnit));
-        if (!Double.isNaN(w.humidity)) {
-            if (wind.length() > 0) wind.append(" · ");
-            wind.append(Math.round(w.humidity)).append(" %");
-        }
-        v.setTextViewText(R.id.wx_wind, wind.toString());
+        boolean hasWind = !Double.isNaN(w.windSpeed);
+        v.setViewVisibility(R.id.wx_wind_icon, hasWind ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.wx_wind, hasWind ? Math.round(w.windSpeed) + " " + Fmt.speedUnit(w.windUnit) : "");
+        boolean hasHum = !Double.isNaN(w.humidity);
+        v.setViewVisibility(R.id.wx_hum_icon, hasHum ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.wx_hum, hasHum ? Math.round(w.humidity) + " %" : "");
 
         // 5 prochaines heures pleines.
         int col = 0;
@@ -187,6 +228,21 @@ final class Pages {
         for (; col < H_TIME.length; col++) hideHour(v, col);
     }
 
+    /** Animation correspondant au temps qu'il fait, ou 0. */
+    private static int fxFor(String code, boolean day) {
+        if (code == null) return 0;
+        switch (code) {
+            case "rain":
+                return R.id.fx_rain;
+            case "snow":
+                return R.id.fx_snow;
+            case "clear":
+                return day ? R.id.fx_sun : 0;
+            default:
+                return 0;
+        }
+    }
+
     private static void hideHour(RemoteViews v, int i) {
         v.setViewVisibility(H_TIME[i], View.INVISIBLE);
         v.setViewVisibility(H_ICON[i], View.INVISIBLE);
@@ -194,31 +250,42 @@ final class Pages {
         v.setViewVisibility(H_POP[i], View.INVISIBLE);
     }
 
-    // ---------- Page 5 jours ----------
+    // ---------- Page Prévisions ----------
 
-    static void days(RemoteViews v, WeatherData w, Theme t, long now) {
-        int n = (w == null || w.state != WeatherData.OK) ? 0 : w.days.size();
+    static void days(Context c, RemoteViews v, WeatherData w, Theme t, long now, int widthDp) {
+        int n = (w == null || w.state != WeatherData.OK) ? 0 : Math.min(F_NAME.length, w.days.size());
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (int i = 0; i < n; i++) {
+            WeatherData.Day d = w.days.get(i);
+            if (!Double.isNaN(d.min)) lo = Math.min(lo, d.min);
+            if (!Double.isNaN(d.max)) hi = Math.max(hi, d.max);
+        }
         long today = w == null ? 0 : Sun.dayStart(now, w.tz);
-        for (int i = 0; i < D_NAME.length; i++) {
+        // Largeur de la jauge : largeur du widget moins les marges et les colonnes fixes.
+        int barDp = Math.max(40, widthDp - 40 - 46 - 20 - 44 - 34 - 32 - 18);
+        for (int i = 0; i < F_NAME.length; i++) {
             int vis = i < n ? View.VISIBLE : View.INVISIBLE;
-            v.setViewVisibility(D_NAME[i], vis);
-            v.setViewVisibility(D_ICON[i], vis);
-            v.setViewVisibility(D_MAX[i], vis);
-            v.setViewVisibility(D_MIN[i], vis);
-            v.setViewVisibility(D_POP[i], vis);
+            v.setViewVisibility(F_NAME[i], vis);
+            v.setViewVisibility(F_ICON[i], vis);
+            v.setViewVisibility(F_POP[i], vis);
+            v.setViewVisibility(F_MIN[i], vis);
+            v.setViewVisibility(F_BAR[i], vis);
+            v.setViewVisibility(F_MAX[i], vis);
             if (i >= n) continue;
             WeatherData.Day d = w.days.get(i);
             boolean isToday = Math.abs(d.t - today) < 3 * 3600_000L;
-            v.setTextViewText(D_NAME[i], isToday ? "AUJ." : Fmt.dayShort(d.t, w.tz));
-            v.setTextColor(D_NAME[i], t.accent);
-            v.setImageViewResource(D_ICON[i], icon(d.code, true));
-            v.setInt(D_ICON[i], "setColorFilter", t.accent);
-            v.setTextViewText(D_MAX[i], Fmt.deg(d.max));
-            v.setTextViewText(D_MIN[i], Fmt.deg(d.min));
-            v.setTextColor(D_MIN[i], t.secondary);
+            v.setTextViewText(F_NAME[i], isToday ? "AUJ." : Fmt.dayShort(d.t, w.tz));
+            v.setTextColor(F_NAME[i], t.accent);
+            v.setImageViewResource(F_ICON[i], icon(d.code, true));
+            v.setInt(F_ICON[i], "setColorFilter", t.accent);
             boolean rain = !Double.isNaN(d.pop) && d.pop >= 10;
-            v.setTextViewText(D_POP[i], rain ? Math.round(d.pop) + " %" : "");
-            v.setTextColor(D_POP[i], rain && d.pop >= 50 ? t.accent : t.secondary);
+            v.setTextViewText(F_POP[i], rain ? Math.round(d.pop) + " %" : "");
+            v.setTextColor(F_POP[i], rain && d.pop >= 50 ? t.accent : t.secondary);
+            v.setTextViewText(F_MIN[i], Fmt.deg(d.min));
+            v.setTextColor(F_MIN[i], t.secondary);
+            v.setTextViewText(F_MAX[i], Fmt.deg(d.max));
+            v.setImageViewBitmap(F_BAR[i], Charts.rangeBar(c, d.min, d.max, lo, hi,
+                    isToday ? w.temp : Double.NaN, barDp, 6, t.accent));
         }
     }
 
@@ -226,6 +293,10 @@ final class Pages {
 
     static void system(Context c, RemoteViews v, SystemStats s, Theme t) {
         ColorStateList accent = ColorStateList.valueOf(t.accent);
+        v.setTextColor(R.id.cpu_label, t.secondary);
+        v.setTextColor(R.id.ram_label, t.secondary);
+        v.setTextColor(R.id.temp_label, t.secondary);
+        v.setViewVisibility(R.id.sys_shimmer, View.GONE);
         if (s == null) {
             v.setTextViewText(R.id.sys_pct, "—");
             v.setTextViewText(R.id.sys_status, "Lecture…");
@@ -242,17 +313,40 @@ final class Pages {
 
         v.setProgressBar(R.id.sys_bar, 100, Math.max(0, s.batteryPct), false);
         v.setColorStateList(R.id.sys_bar, "setProgressTintList", accent);
+        if (t.animations && s.status == BatteryManager.BATTERY_STATUS_CHARGING) {
+            v.setViewVisibility(R.id.sys_shimmer, View.VISIBLE);
+        }
 
+        // CPU : valeur, fréquence maximale du moment, une barre par cœur.
         v.setTextViewText(R.id.cpu_val, s.cpuPct >= 0 ? s.cpuPct + "%" : "—");
-        v.setProgressBar(R.id.cpu_bar, 100, Math.max(0, s.cpuPct), false);
-        v.setColorStateList(R.id.cpu_bar, "setProgressTintList", accent);
+        v.setTextViewText(R.id.cpu_label, Float.isNaN(s.peakGhz) ? "CPU"
+                : "CPU · " + Fmt.one(s.peakGhz) + " GHz");
+        if (s.cores != null) {
+            v.setViewVisibility(R.id.cpu_bar, View.GONE);
+            v.setViewVisibility(R.id.cpu_cores, View.VISIBLE);
+            v.setImageViewBitmap(R.id.cpu_cores, Charts.coreBars(c, s.cores, 80, 14, t.accent));
+        } else {
+            v.setViewVisibility(R.id.cpu_cores, View.GONE);
+            v.setViewVisibility(R.id.cpu_bar, View.VISIBLE);
+            v.setProgressBar(R.id.cpu_bar, 100, Math.max(0, s.cpuPct), false);
+            v.setColorStateList(R.id.cpu_bar, "setProgressTintList", accent);
+        }
 
-        v.setTextViewText(R.id.ram_val, s.ramPct >= 0 ? s.ramPct + "%" : "—");
+        // RAM : pourcentage, ou gigaoctets utilisés (réglage).
+        if (t.ramInGb && s.ramTotal > 0) {
+            v.setTextViewText(R.id.ram_val, Fmt.gb(s.ramUsed));
+            v.setTextViewText(R.id.ram_label, "RAM · " + s.ramPct + " %");
+        } else {
+            v.setTextViewText(R.id.ram_val, s.ramPct >= 0 ? s.ramPct + "%" : "—");
+            v.setTextViewText(R.id.ram_label, "RAM");
+        }
         v.setProgressBar(R.id.ram_bar, 100, Math.max(0, s.ramPct), false);
         v.setColorStateList(R.id.ram_bar, "setProgressTintList", accent);
 
+        // Température de la batterie et état thermique.
         boolean hasTemp = !Float.isNaN(s.tempC);
         v.setTextViewText(R.id.temp_val, hasTemp ? Math.round(s.tempC) + "°C" : "—");
+        v.setTextViewText(R.id.temp_label, s.thermalText());
         v.setProgressBar(R.id.temp_bar, 100, hasTemp ? scale(s.tempC, 20, 50) : 0, false);
         v.setColorStateList(R.id.temp_bar, "setProgressTintList", accent);
 
@@ -261,16 +355,16 @@ final class Pages {
 
     private static String autonomy(Context c, SystemStats s) {
         switch (s.status) {
-            case android.os.BatteryManager.BATTERY_STATUS_CHARGING:
-                return s.chargeTimeMs > 0 ? "Pleine dans " + Fmt.duration(s.chargeTimeMs) : "En charge";
-            case android.os.BatteryManager.BATTERY_STATUS_FULL:
+            case BatteryManager.BATTERY_STATUS_CHARGING:
+                return s.chargeTimeMs > 0 ? "Pleine dans " + Fmt.durationShort(s.chargeTimeMs) : "En charge";
+            case BatteryManager.BATTERY_STATUS_FULL:
                 return "Batterie pleine";
             default:
                 List<long[]> pts = History.load(c);
                 double rate = History.drainPerHour(pts, s.time);
-                if (Double.isNaN(rate) || rate <= 0 || s.batteryPct < 0) return "Autonomie : calcul après 1 h";
+                if (Double.isNaN(rate) || rate <= 0 || s.batteryPct < 0) return "Autonomie après 1 h";
                 long ms = Math.round(s.batteryPct / rate * 3600_000);
-                return "≈ " + Fmt.duration(ms) + " restantes · −" + Fmt.one(rate) + " %/h";
+                return "≈ " + Fmt.durationShort(ms) + " · −" + Fmt.one(rate) + " %/h";
         }
     }
 

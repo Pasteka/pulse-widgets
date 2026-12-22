@@ -2,12 +2,12 @@
 
 Widgets d'écran d'accueil pour Android (pensés pour GrapheneOS et Niagara Launcher) :
 
-- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, lever/coucher du soleil) et, en dessous, une page au choix par onglets : **Météo** (actuelle, min/max, 5 prochaines heures), **5 jours**, **Système**.
+- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, lever/coucher du soleil) et, en dessous, une page au choix par onglets en icônes : **Météo** (actuelle, min/max, 5 prochaines heures), **Prévisions** (5 jours, jauges min/max), **Système** (batterie, autonomie, CPU par cœur, RAM, état thermique).
 - **Météo** et **System Pulse** : les mêmes pages en widgets séparés.
 
 La météo vient de **Breezy Weather**, déjà installé sur le téléphone. Le système : batterie (niveau, état, puissance, autonomie estimée, courbe sur 24 h), processeur, mémoire, température.
 
-Réglages d'apparence dans l'appli : 7 styles d'horloge, couleur d'accent, teinte et opacité du fond.
+Réglages façon menu Android : effet du fond (liquid glass par défaut, verre classique, contour, transparent), opacité, couleur d'accent, 8 styles d'horloge, animations facultatives (pluie, neige, soleil, reflet de charge, animées par le lanceur).
 
 ## Ce que l'appli peut faire, et rien d'autre
 
@@ -43,4 +43,8 @@ L'horloge est dessinée avec **Google Sans Flex**, police libre sous licence SIL
 
 ## Modifier les icônes et les fonds
 
-Les icônes sont générées par `tools/icons.py` (`python3 tools/icons.py android app/src/main/res`), les fonds « verre » par `tools/backgrounds.py`.
+Les icônes sont générées par `tools/icons.py` (`python3 tools/icons.py android app/src/main/res`), les fonds par `tools/backgrounds.py` (`glass_*.xml`). Les fichiers `widget_bg*.xml` des versions précédentes ne servent plus.
+
+## Crédits
+
+Certaines idées d'interface (fréquence par cœur, état thermique, animations lues par le lanceur, styles de fond) s'inspirent de [Nightshore](https://github.com/MahmoudUwk/nightshore) ; le code de Pulse est écrit indépendamment.

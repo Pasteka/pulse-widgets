@@ -16,7 +16,7 @@
             android:id="@+id/sys_pct"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-light"
+            android:fontFamily="sans-serif"
             android:includeFontPadding="false"
             android:text="41%"
             android:textColor="@color/text_primary"
@@ -39,7 +39,7 @@
                 android:id="@+id/sys_autonomy"
                 style="@style/Small"
                 android:ellipsize="end"
-                android:text="≈ 11 h restantes"
+                android:text="≈ 13 h · −5,1 %/h"
                 android:textColor="@color/accent" />
         </LinearLayout>
 
@@ -51,18 +51,37 @@
             android:scaleType="fitXY" />
     </LinearLayout>
 
-    <ProgressBar
-        android:id="@+id/sys_bar"
-        style="?android:attr/progressBarStyleHorizontal"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="8dp"
-        android:layout_marginTop="10dp"
-        android:indeterminate="false"
-        android:max="100"
-        android:maxHeight="8dp"
-        android:minHeight="8dp"
-        android:progress="41"
-        android:progressDrawable="@drawable/bar" />
+        android:layout_marginTop="10dp">
+
+        <ProgressBar
+            android:id="@+id/sys_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:indeterminate="false"
+            android:max="100"
+            android:maxHeight="8dp"
+            android:minHeight="8dp"
+            android:progress="41"
+            android:progressDrawable="@drawable/bar" />
+
+        <!-- Reflet animé pendant la charge (si les animations sont activées) -->
+        <ProgressBar
+            android:id="@+id/sys_shimmer"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/avd_charge"
+            android:indeterminateOnly="false"
+            android:indeterminateTint="#FFFFFFFF"
+            android:indeterminateTintMode="src_in"
+            android:maxHeight="8dp"
+            android:minHeight="8dp"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -72,13 +91,14 @@
 
         <LinearLayout style="@style/StatColumn">
             <TextView android:id="@+id/cpu_val" style="@style/StatValue" android:text="15%" />
-            <TextView style="@style/StatLabel" android:text="CPU" />
+            <TextView android:id="@+id/cpu_label" style="@style/StatLabel" android:text="CPU" />
             <ProgressBar android:id="@+id/cpu_bar" style="@style/StatBar" />
+            <ImageView android:id="@+id/cpu_cores" style="@style/CoreBars" />
         </LinearLayout>
 
         <LinearLayout style="@style/StatColumn">
             <TextView android:id="@+id/ram_val" style="@style/StatValue" android:text="75%" />
-            <TextView style="@style/StatLabel" android:text="RAM" />
+            <TextView android:id="@+id/ram_label" style="@style/StatLabel" android:text="RAM" />
             <ProgressBar android:id="@+id/ram_bar" style="@style/StatBar" />
         </LinearLayout>
 
@@ -86,7 +106,7 @@
             style="@style/StatColumn"
             android:layout_marginEnd="0dp">
             <TextView android:id="@+id/temp_val" style="@style/StatValue" android:text="29°C" />
-            <TextView style="@style/StatLabel" android:text="Batterie" />
+            <TextView android:id="@+id/temp_label" style="@style/StatLabel" android:text="Normal" />
             <ProgressBar android:id="@+id/temp_bar" style="@style/StatBar" />
         </LinearLayout>
     </LinearLayout>

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.BatteryManager;
+import android.os.PowerManager;
 
 /** Instantané batterie / RAM / CPU, lu sans aucune permission. */
 final class SystemStats {
@@ -23,6 +24,11 @@ final class SystemStats {
     String cpuSource = "";
     /** Temps restant avant charge complète (ms), -1 si inconnu. */
     long chargeTimeMs = -1;
+    /** Charge de chaque cœur (0..1) et fréquence maximale du moment, null si illisible. */
+    float[] cores;
+    float peakGhz = Float.NaN;
+    /** 0 frais, 1 normal, 2 chaud, 3 très chaud (température batterie + état thermique d'Android). */
+    int thermal = 1;
 
     static SystemStats read(Context c, boolean measureCpu) {
         SystemStats s = new SystemStats();
@@ -72,8 +78,35 @@ final class SystemStats {
                 s.cpuPct = r.pct;
                 s.cpuSource = r.source;
             }
+            CpuProbe.Cores k = CpuProbe.cores();
+            if (k != null) {
+                s.cores = k.ratios;
+                s.peakGhz = k.peakGhz;
+            }
         }
+
+        int status = PowerManager.THERMAL_STATUS_NONE;
+        PowerManager pm = c.getSystemService(PowerManager.class);
+        if (pm != null) status = pm.getCurrentThermalStatus();
+        float t = Float.isNaN(s.tempC) ? 30f : s.tempC;
+        if (t >= 41 || status >= PowerManager.THERMAL_STATUS_SEVERE) s.thermal = 3;
+        else if (t >= 36 || status >= PowerManager.THERMAL_STATUS_MODERATE) s.thermal = 2;
+        else if (t >= 27 || status >= PowerManager.THERMAL_STATUS_LIGHT) s.thermal = 1;
+        else s.thermal = 0;
         return s;
+    }
+
+    String thermalText() {
+        switch (thermal) {
+            case 0:
+                return "Frais";
+            case 2:
+                return "Chaud";
+            case 3:
+                return "Très chaud";
+            default:
+                return "Normal";
+        }
     }
 
     String statusText() {

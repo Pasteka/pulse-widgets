@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Animation lue par le lanceur lui-même (aucun réveil de Pulse). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="100dp" android:height="8dp" android:viewportWidth="100" android:viewportHeight="8">
+            <group android:name="band" android:translateX="-30">
+                <path android:pathData="M0 0h24v8h-24z" android:fillColor="#FFFFFFFF" android:fillAlpha="0.35" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="band">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="1800" android:propertyName="translateX" android:repeatCount="infinite" android:repeatMode="restart" android:valueFrom="-30" android:valueTo="106" android:valueType="floatType" android:interpolator="@android:anim/accelerate_decelerate_interpolator" />
+        </aapt:attr>
+    </target>
+</animated-vector>

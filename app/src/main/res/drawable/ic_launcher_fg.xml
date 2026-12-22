@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône : anneau + ligne de pouls. Sert aussi de version monochrome (icônes à thème). -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:pathData="M54 30a24 24 0 1 0 0 48a24 24 0 1 0 0-48z"
-        android:strokeColor="#FFA8C7FA"
-        android:strokeWidth="4" />
-    <path
-        android:pathData="M36 55h7l4-10 7 20 5-14 3 4h10"
-        android:strokeColor="#FFA8C7FA"
-        android:strokeWidth="4.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+<!-- Logo Pulse : une planète et son anneau. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="56" android:rotation="-18">
+        <path android:pathData="M23 56A31 10 0 0 1 85 56" android:strokeColor="#FFA8C7FA" android:strokeWidth="4.5" android:strokeLineCap="round" />
+    </group>
+    <path android:pathData="M54 37a17 17 0 1 0 0 34a17 17 0 1 0 0-34z" android:fillColor="#FFA8C7FA" />
+    <group>
+        <clip-path android:pathData="M54 37a17 17 0 1 0 0 34a17 17 0 1 0 0-34z" />
+        <group android:pivotX="54" android:pivotY="56" android:rotation="-18">
+            <path android:pathData="M85 56A31 10 0 0 1 23 56" android:strokeColor="#FF0B2545" android:strokeWidth="9" />
+        </group>
+    </group>
+    <group android:pivotX="54" android:pivotY="56" android:rotation="-18">
+        <path android:pathData="M85 56A31 10 0 0 1 23 56" android:strokeColor="#FFA8C7FA" android:strokeWidth="4.5" android:strokeLineCap="round" />
+    </group>
 </vector>

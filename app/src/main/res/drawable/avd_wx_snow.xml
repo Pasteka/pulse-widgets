@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Animation lue par le lanceur lui-même (aucun réveil de Pulse). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:pathData="M7 15h10a4 4 0 0 0 0.6-7.95A6 6 0 0 0 6.1 8.6A3.25 3.25 0 0 0 7 15z" android:strokeColor="@color/accent" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+            <group android:name="g0">
+                <path android:name="p0" android:pathData="M8 18h.01" android:strokeColor="@color/accent" android:strokeWidth="2.6" android:strokeLineCap="round" />
+            </group>
+            <group android:name="g1">
+                <path android:name="p1" android:pathData="M12 18.5h.01" android:strokeColor="@color/accent" android:strokeWidth="2.6" android:strokeLineCap="round" />
+            </group>
+            <group android:name="g2">
+                <path android:name="p2" android:pathData="M16 18h.01" android:strokeColor="@color/accent" android:strokeWidth="2.6" android:strokeLineCap="round" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="g0">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="1800" android:propertyName="translateY" android:repeatCount="infinite" android:repeatMode="restart" android:startOffset="0" android:valueFrom="-1.5" android:valueTo="3.5" android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="p0">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="1800" android:propertyName="strokeAlpha" android:repeatCount="infinite" android:repeatMode="restart" android:startOffset="0" android:valueFrom="1" android:valueTo="0" android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="g1">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="1800" android:propertyName="translateY" android:repeatCount="infinite" android:repeatMode="restart" android:startOffset="600" android:valueFrom="-1.5" android:valueTo="3.5" android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="p1">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="1800" android:propertyName="strokeAlpha" android:repeatCount="infinite" android:repeatMode="restart" android:startOffset="600" android:valueFrom="1" android:valueTo="0" android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="g2">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="1800" android:propertyName="translateY" android:repeatCount="infinite" android:repeatMode="restart" android:startOffset="1200" android:valueFrom="-1.5" android:valueTo="3.5" android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="p2">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:duration="1800" android:propertyName="strokeAlpha" android:repeatCount="infinite" android:repeatMode="restart" android:startOffset="1200" android:valueFrom="1" android:valueTo="0" android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

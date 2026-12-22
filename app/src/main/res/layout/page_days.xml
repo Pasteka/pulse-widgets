@@ -1,48 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Page « 5 jours ». -->
+<!-- Page « Prévisions » : une ligne par jour, avec une jauge du minimum au maximum
+     (échelle commune aux 5 jours ; le point marque la température actuelle). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/page_days"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal">
+    android:orientation="vertical">
 
-    <LinearLayout style="@style/Column">
-        <TextView android:id="@+id/d0_name" style="@style/ColName" android:text="LUN" />
-        <ImageView android:id="@+id/d0_icon" style="@style/ColIcon" />
-        <TextView android:id="@+id/d0_max" style="@style/ColMain" android:text="10°" />
-        <TextView android:id="@+id/d0_min" style="@style/ColSub" android:text="7°" />
-        <TextView android:id="@+id/d0_pop" style="@style/ColBottom" android:text="80 %" />
+    <LinearLayout style="@style/FcRow">
+        <TextView android:id="@+id/f0_name" style="@style/FcName" android:text="AUJ." />
+        <ImageView android:id="@+id/f0_icon" style="@style/FcIcon" />
+        <TextView android:id="@+id/f0_pop" style="@style/FcPop" android:text="60 %" />
+        <TextView android:id="@+id/f0_min" style="@style/FcMin" android:text="6°" />
+        <ImageView android:id="@+id/f0_bar" style="@style/FcBar" />
+        <TextView android:id="@+id/f0_max" style="@style/FcMax" android:text="10°" />
     </LinearLayout>
 
-    <LinearLayout style="@style/Column">
-        <TextView android:id="@+id/d1_name" style="@style/ColName" android:text="MAR" />
-        <ImageView android:id="@+id/d1_icon" style="@style/ColIcon" />
-        <TextView android:id="@+id/d1_max" style="@style/ColMain" android:text="10°" />
-        <TextView android:id="@+id/d1_min" style="@style/ColSub" android:text="6°" />
-        <TextView android:id="@+id/d1_pop" style="@style/ColBottom" android:text="70 %" />
+    <LinearLayout style="@style/FcRow">
+        <TextView android:id="@+id/f1_name" style="@style/FcName" android:text="MER" />
+        <ImageView android:id="@+id/f1_icon" style="@style/FcIcon" />
+        <TextView android:id="@+id/f1_pop" style="@style/FcPop" android:text="60 %" />
+        <TextView android:id="@+id/f1_min" style="@style/FcMin" android:text="6°" />
+        <ImageView android:id="@+id/f1_bar" style="@style/FcBar" />
+        <TextView android:id="@+id/f1_max" style="@style/FcMax" android:text="10°" />
     </LinearLayout>
 
-    <LinearLayout style="@style/Column">
-        <TextView android:id="@+id/d2_name" style="@style/ColName" android:text="MER" />
-        <ImageView android:id="@+id/d2_icon" style="@style/ColIcon" />
-        <TextView android:id="@+id/d2_max" style="@style/ColMain" android:text="10°" />
-        <TextView android:id="@+id/d2_min" style="@style/ColSub" android:text="8°" />
-        <TextView android:id="@+id/d2_pop" style="@style/ColBottom" android:text="60 %" />
+    <LinearLayout style="@style/FcRow">
+        <TextView android:id="@+id/f2_name" style="@style/FcName" android:text="JEU" />
+        <ImageView android:id="@+id/f2_icon" style="@style/FcIcon" />
+        <TextView android:id="@+id/f2_pop" style="@style/FcPop" android:text="60 %" />
+        <TextView android:id="@+id/f2_min" style="@style/FcMin" android:text="6°" />
+        <ImageView android:id="@+id/f2_bar" style="@style/FcBar" />
+        <TextView android:id="@+id/f2_max" style="@style/FcMax" android:text="10°" />
     </LinearLayout>
 
-    <LinearLayout style="@style/Column">
-        <TextView android:id="@+id/d3_name" style="@style/ColName" android:text="JEU" />
-        <ImageView android:id="@+id/d3_icon" style="@style/ColIcon" />
-        <TextView android:id="@+id/d3_max" style="@style/ColMain" android:text="11°" />
-        <TextView android:id="@+id/d3_min" style="@style/ColSub" android:text="9°" />
-        <TextView android:id="@+id/d3_pop" style="@style/ColBottom" android:text="10 %" />
+    <LinearLayout style="@style/FcRow">
+        <TextView android:id="@+id/f3_name" style="@style/FcName" android:text="VEN" />
+        <ImageView android:id="@+id/f3_icon" style="@style/FcIcon" />
+        <TextView android:id="@+id/f3_pop" style="@style/FcPop" android:text="60 %" />
+        <TextView android:id="@+id/f3_min" style="@style/FcMin" android:text="6°" />
+        <ImageView android:id="@+id/f3_bar" style="@style/FcBar" />
+        <TextView android:id="@+id/f3_max" style="@style/FcMax" android:text="10°" />
     </LinearLayout>
 
-    <LinearLayout style="@style/Column">
-        <TextView android:id="@+id/d4_name" style="@style/ColName" android:text="VEN" />
-        <ImageView android:id="@+id/d4_icon" style="@style/ColIcon" />
-        <TextView android:id="@+id/d4_max" style="@style/ColMain" android:text="12°" />
-        <TextView android:id="@+id/d4_min" style="@style/ColSub" android:text="8°" />
-        <TextView android:id="@+id/d4_pop" style="@style/ColBottom" android:text="" />
+    <LinearLayout style="@style/FcRow">
+        <TextView android:id="@+id/f4_name" style="@style/FcName" android:text="SAM" />
+        <ImageView android:id="@+id/f4_icon" style="@style/FcIcon" />
+        <TextView android:id="@+id/f4_pop" style="@style/FcPop" android:text="60 %" />
+        <TextView android:id="@+id/f4_min" style="@style/FcMin" android:text="6°" />
+        <ImageView android:id="@+id/f4_bar" style="@style/FcBar" />
+        <TextView android:id="@+id/f4_max" style="@style/FcMax" android:text="10°" />
     </LinearLayout>
 </LinearLayout>

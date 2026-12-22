@@ -19,9 +19,19 @@ import java.util.Locale;
 final class ClockRenderer {
     static final String[] STYLE_NAMES = {
         "A · Arrondi", "B · Arrondi gras", "C · Pixel (chevauchement léger)",
-        "D · Condensé", "E · Italique", "F · Heures translucides", "G · Pixel (chevauchement marqué)"
+        "D · Condensé", "E · Italique", "F · Heures translucides", "G · Pixel (chevauchement marqué)",
+        "H · Horloge native (aucun redessin, à tester)"
     };
     static final int DEFAULT_STYLE = 2;
+    /**
+     * Style H : horloge tenue par le système (TextClock) avec la police déclarée dans le widget.
+     * Rien à redessiner chaque minute ; si Android refuse la police, la police du système s'affiche.
+     */
+    static final int NATIVE_STYLE = 7;
+
+    static boolean isNative(Theme t) {
+        return t.clockStyle == NATIVE_STYLE;
+    }
 
     private static final int DUO = 0;    // heures blanches, minutes en accent (réglable)
     private static final int TRANS = 1;  // heures translucides, minutes blanches
@@ -56,7 +66,7 @@ final class ClockRenderer {
     /** heightDp = hauteur des chiffres des heures. */
     static Bitmap render(Context c, Theme t, long now, int heightDp) {
         float d = c.getResources().getDisplayMetrics().density;
-        int style = Math.max(0, Math.min(STYLES.length - 1, t.clockStyle));
+        int style = t.clockStyle >= STYLES.length ? 1 : Math.max(0, t.clockStyle);
         float[] s = STYLES[style];
         int mode = MODES[style];
 
