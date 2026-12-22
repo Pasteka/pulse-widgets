@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
 import android.os.IBinder;
@@ -104,6 +105,16 @@ public class PulseService extends Service {
             // déjà retiré
         }
         super.onDestroy();
+    }
+
+    /**
+     * Changement de thème du système (nouveau fond d'écran, donc nouvelle palette Material You) :
+     * on redessine, la couleur d'accent automatique suit.
+     */
+    @Override
+    public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        handler.postDelayed(() -> Updater.redrawAsync(this, null), 1500);
     }
 
     @Override

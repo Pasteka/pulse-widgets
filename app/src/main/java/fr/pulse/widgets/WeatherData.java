@@ -32,6 +32,27 @@ final class WeatherData {
 
     final List<Hour> hours = new ArrayList<>();
     final List<Day> days = new ArrayList<>();
+    /** Pluie minute par minute (souvent par pas de 5 à 15 min), si la source en donne. */
+    final List<Minute> minutes = new ArrayList<>();
+    final List<Alert> alerts = new ArrayList<>();
+    /** Nom des sources choisies dans Breezy pour la pluie dans l'heure et les alertes (null : aucune). */
+    String minutelySource;
+    String alertSource;
+
+    static final class Minute {
+        long t;
+        long end;
+        /** Intensité en mm/h. */
+        double mmh = Double.NaN;
+    }
+
+    static final class Alert {
+        long start;
+        long end;
+        String headline;
+        /** 1 vert, 2 jaune, 3 orange, 4 rouge ; 0 inconnu. */
+        int level;
+    }
 
     static final class Hour {
         long t;

@@ -2,45 +2,75 @@
 <!-- Généré par tools/backgrounds.py : modifier le script plutôt que ce fichier. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <shape android:shape="rectangle">
+        <shape android:dither="true" android:shape="rectangle">
             <corners android:radius="30dp" />
             <gradient android:angle="270" android:startColor="#29FFFFFF" android:endColor="#593A2F70" />
         </shape>
     </item>
     <item>
-        <shape android:shape="rectangle">
+        <shape android:dither="true" android:shape="rectangle">
             <corners android:radius="30dp" />
-            <gradient android:angle="270" android:startColor="#33FFFFFF" android:centerColor="#00FFFFFF" android:centerY="0.16" android:endColor="#00FFFFFF" />
+            <gradient android:angle="270" android:startColor="#26FFFFFF" android:centerColor="#00FFFFFF" android:centerY="0.16" android:endColor="#00FFFFFF" />
         </shape>
     </item>
     <item>
-        <shape android:shape="rectangle">
+        <shape android:dither="true" android:shape="rectangle">
             <corners android:radius="30dp" />
-            <gradient android:type="radial" android:centerX="0" android:centerY="0" android:gradientRadius="45%" android:startColor="#59FFFFFF" android:endColor="#00FFFFFF" />
+            <gradient android:type="radial" android:centerX="0" android:centerY="0" android:gradientRadius="45%" android:startColor="#4DFFFFFF" android:endColor="#00FFFFFF" />
         </shape>
     </item>
     <item>
-        <shape android:shape="rectangle">
+        <shape android:dither="true" android:shape="rectangle">
             <corners android:radius="30dp" />
-            <gradient android:type="radial" android:centerX="1" android:centerY="1" android:gradientRadius="35%" android:startColor="#33FFFFFF" android:endColor="#00FFFFFF" />
+            <gradient android:type="radial" android:centerX="1" android:centerY="1" android:gradientRadius="35%" android:startColor="#2BFFFFFF" android:endColor="#00FFFFFF" />
         </shape>
     </item>
-    <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="30dp" />
-            <stroke android:width="1dp" android:color="#8CFFFFFF" />
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:dither="true" android:shape="rectangle">
+            <corners android:radius="28.7dp" />
+            <stroke android:width="0.6dp" android:color="#16FFFFFF" />
         </shape>
     </item>
     <item android:left="1.5dp" android:top="1.5dp" android:right="1.5dp" android:bottom="1.5dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="28.5dp" />
-            <stroke android:width="1.2dp" android:color="#24000000" />
+        <shape android:dither="true" android:shape="rectangle">
+            <corners android:radius="28.2dp" />
+            <stroke android:width="0.6dp" android:color="#11FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+        <shape android:dither="true" android:shape="rectangle">
+            <corners android:radius="27.7dp" />
+            <stroke android:width="0.6dp" android:color="#0DFFFFFF" />
+        </shape>
+    </item>
+    <item android:left="2.5dp" android:top="2.5dp" android:right="2.5dp" android:bottom="2.5dp">
+        <shape android:dither="true" android:shape="rectangle">
+            <corners android:radius="27.2dp" />
+            <stroke android:width="0.6dp" android:color="#09FFFFFF" />
         </shape>
     </item>
     <item android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="27dp" />
-            <stroke android:width="1dp" android:color="#17FFFFFF" />
+        <shape android:dither="true" android:shape="rectangle">
+            <corners android:radius="26.7dp" />
+            <stroke android:width="0.6dp" android:color="#06FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="3.5dp" android:top="3.5dp" android:right="3.5dp" android:bottom="3.5dp">
+        <shape android:dither="true" android:shape="rectangle">
+            <corners android:radius="26.2dp" />
+            <stroke android:width="0.6dp" android:color="#04FFFFFF" />
+        </shape>
+    </item>
+    <item android:left="4dp" android:top="4dp" android:right="4dp" android:bottom="4dp">
+        <shape android:dither="true" android:shape="rectangle">
+            <corners android:radius="25.7dp" />
+            <stroke android:width="0.6dp" android:color="#02FFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:dither="true" android:shape="rectangle">
+            <corners android:radius="29.5dp" />
+            <stroke android:width="1dp" android:color="#73FFFFFF" />
         </shape>
     </item>
 </layer-list>

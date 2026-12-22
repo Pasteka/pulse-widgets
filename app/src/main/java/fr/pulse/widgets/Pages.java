@@ -58,7 +58,8 @@ final class Pages {
 
     // ---------- En-tête : horloge, date, alarme, soleil ----------
 
-    static void header(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock) {
+    static void header(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock,
+                       Headline line) {
         boolean image = imageClock && !ClockRenderer.isNative(t);
         if (image) {
             v.setImageViewBitmap(R.id.clock_img, ClockRenderer.render(c, t, now, 46));
@@ -86,10 +87,19 @@ final class Pages {
             v.setViewVisibility(R.id.hdr_alarm_row, View.GONE);
         }
 
-        String sun = sunLabel(w, now);
-        v.setViewVisibility(R.id.hdr_sun, sun.isEmpty() ? View.GONE : View.VISIBLE);
-        v.setTextViewText(R.id.hdr_sun, sun);
-        v.setTextColor(R.id.hdr_sun, t.secondary);
+        // Ligne contextuelle : un toucher ouvre Breezy Weather (détail de la vigilance ou de la pluie).
+        v.setViewVisibility(R.id.hdr_ctx, line.text.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setTextViewText(R.id.hdr_sun, line.text);
+        int color = line.color(t);
+        v.setTextColor(R.id.hdr_sun, color);
+        if (line.icon() != 0) {
+            v.setViewVisibility(R.id.hdr_ctx_icon, View.VISIBLE);
+            v.setImageViewResource(R.id.hdr_ctx_icon, line.icon());
+            v.setInt(R.id.hdr_ctx_icon, "setColorFilter", color);
+        } else {
+            v.setViewVisibility(R.id.hdr_ctx_icon, View.GONE);
+        }
+        v.setOnClickPendingIntent(R.id.hdr_ctx, openBreezy(c, w));
     }
 
     /** Prochaine alarme (pour l'empreinte : le widget change si elle change). */
@@ -133,15 +143,19 @@ final class Pages {
         }
     }
 
-    /** Toucher la météo ouvre Breezy Weather (ou Pulse s'il y a un souci à régler). */
-    static void weatherClicks(Context c, RemoteViews v, WeatherData w) {
+    /** Ouvre Breezy Weather (ou Pulse s'il y a un souci à régler). */
+    static PendingIntent openBreezy(Context c, WeatherData w) {
         Intent breezy = c.getPackageManager().getLaunchIntentForPackage(BreezyClient.PKG);
         if (breezy == null || w == null || w.state != WeatherData.OK) breezy = new Intent(c, MainActivity.class);
         breezy.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent openBreezy = PendingIntent.getActivity(c, 21, breezy,
-                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        v.setOnClickPendingIntent(R.id.page_weather, openBreezy);
-        v.setOnClickPendingIntent(R.id.page_days, openBreezy);
+        return PendingIntent.getActivity(c, 21, breezy, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** Toucher la météo ouvre Breezy Weather. */
+    static void weatherClicks(Context c, RemoteViews v, WeatherData w) {
+        PendingIntent open = openBreezy(c, w);
+        v.setOnClickPendingIntent(R.id.page_weather, open);
+        v.setOnClickPendingIntent(R.id.page_days, open);
     }
 
     /** Toucher le système ouvre Pulse. */
@@ -189,7 +203,7 @@ final class Pages {
         v.setTextViewText(R.id.wx_temp, Fmt.deg(w.temp));
         v.setTextViewText(R.id.wx_feels, "Ressenti " + Fmt.deg(Double.isNaN(w.feels) ? w.temp : w.feels));
         WeatherData.Day today = w.days.isEmpty() ? null : w.days.get(0);
-        v.setTextViewText(R.id.wx_minmax, today == null ? "" : "Min " + Fmt.deg(today.min) + " · Max " + Fmt.deg(today.max));
+        v.setTextViewText(R.id.wx_minmax, today == null ? "" : "↓ " + Fmt.deg(today.min) + "  ↑ " + Fmt.deg(today.max));
 
         SpannableStringBuilder place = new SpannableStringBuilder(w.place);
         if (w.text != null && !w.text.isEmpty()) {
@@ -317,11 +331,11 @@ final class Pages {
             v.setViewVisibility(R.id.sys_shimmer, View.VISIBLE);
         }
 
-        // CPU : valeur, fréquence maximale du moment, une barre par cœur.
+        // CPU : valeur, fréquence maximale du moment ; barre unique, ou une barre par cœur (réglage).
         v.setTextViewText(R.id.cpu_val, s.cpuPct >= 0 ? s.cpuPct + "%" : "—");
         v.setTextViewText(R.id.cpu_label, Float.isNaN(s.peakGhz) ? "CPU"
                 : "CPU · " + Fmt.one(s.peakGhz) + " GHz");
-        if (s.cores != null) {
+        if (t.coreBars && s.cores != null) {
             v.setViewVisibility(R.id.cpu_bar, View.GONE);
             v.setViewVisibility(R.id.cpu_cores, View.VISIBLE);
             v.setImageViewBitmap(R.id.cpu_cores, Charts.coreBars(c, s.cores, 80, 14, t.accent));

@@ -75,9 +75,11 @@ final class BreezyClient {
             }
 
             Uri weather = Uri.parse("content://" + AUTHORITY + "/weather").buildUpon()
-                    .appendQueryParameter("withMinutely", "false")
-                    .appendQueryParameter("withAlerts", "false")
+                    .appendQueryParameter("withMinutely", "true")
+                    .appendQueryParameter("withAlerts", "true")
                     .appendQueryParameter("withNormals", "false")
+                    // Intensités de pluie en mm/h quel que soit le réglage d'unité de Breezy.
+                    .appendQueryParameter("precipitationUnit", "mm")
                     .build();
             try (Cursor cur = cr.query(weather, null, "id=" + id, null, null)) {
                 if (cur == null || !cur.moveToFirst()) {
@@ -142,6 +144,45 @@ final class BreezyClient {
             }
         }
 
+        // Pluie dans l'heure : pas de quelques minutes, intensité en mm/h.
+        JSONArray minutely = json.optJSONArray("minutely");
+        if (minutely != null) {
+            for (int i = 0; i < minutely.length() && w.minutes.size() < 60; i++) {
+                JSONObject o = minutely.optJSONObject(i);
+                if (o == null) continue;
+                long t = o.optLong("date", 0);
+                int step = Math.max(1, o.optInt("minuteInterval", 5));
+                if (t <= 0 || t + step * 60_000L < now) continue;
+                WeatherData.Minute m = new WeatherData.Minute();
+                m.t = t;
+                m.end = t + step * 60_000L;
+                m.mmh = unit(o, "precipitationIntensity");
+                w.minutes.add(m);
+            }
+        }
+
+        // Alertes (vigilances Météo-France, etc.) encore valables.
+        JSONArray alerts = json.optJSONArray("alerts");
+        if (alerts != null) {
+            for (int i = 0; i < alerts.length() && w.alerts.size() < 20; i++) {
+                JSONObject o = alerts.optJSONObject(i);
+                if (o == null) continue;
+                WeatherData.Alert a = new WeatherData.Alert();
+                a.start = o.optLong("startDate", 0);
+                a.end = o.optLong("endDate", 0);
+                if (a.end > 0 && a.end <= now) continue;
+                a.headline = shortHeadline(optStr(o, "headline"));
+                a.level = alertLevel(optStr(o, "color"), o.optInt("severity", 0));
+                w.alerts.add(a);
+            }
+        }
+
+        JSONObject sources = json.optJSONObject("sources");
+        if (sources != null) {
+            w.minutelySource = optStr(sources.optJSONObject("minutely"), "text");
+            w.alertSource = optStr(sources.optJSONObject("alert"), "text");
+        }
+
         long today = Sun.dayStart(now, w.tz);
         JSONArray daily = json.optJSONArray("daily");
         if (daily != null) {
@@ -158,6 +199,50 @@ final class BreezyClient {
                 d.pop = unit(o, "day", "precipitationProbability", "total");
                 w.days.add(d);
             }
+        }
+    }
+
+    /** « Vent — Soyez très vigilant » (Météo-France) devient « Vent ». */
+    static String shortHeadline(String h) {
+        if (h == null) return "";
+        h = h.trim();
+        for (String sep : new String[] {" — ", " – ", " - "}) {
+            int i = h.indexOf(sep);
+            if (i > 0) return h.substring(0, i).trim();
+        }
+        return h;
+    }
+
+    /**
+     * Niveau d'une alerte, 1 (vert) à 4 (rouge). La couleur est plus fiable que la gravité :
+     * Breezy classe le bulletin général de Météo-France en « extrême » pour l'afficher en tête,
+     * quelle que soit sa couleur. Sans couleur exploitable, on prend la gravité (0 à 4).
+     */
+    static int alertLevel(String color, int severity) {
+        int rgb = parseRgb(color);
+        if (rgb >= 0) {
+            float[] hsv = new float[3];
+            android.graphics.Color.RGBToHSV((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, hsv);
+            if (hsv[1] >= 0.25f && hsv[2] >= 0.25f) {
+                float h = hsv[0];
+                if (h < 18 || h >= 260) return 4;   // rouge, violet
+                if (h < 48) return 3;               // orange
+                if (h < 75) return 2;               // jaune
+                return 1;                           // vert, bleu
+            }
+        }
+        return Math.max(0, Math.min(4, severity));
+    }
+
+    /** « 00ffb82b », « #ffb82b »… : les 6 derniers chiffres hexadécimaux, ou -1. */
+    private static int parseRgb(String color) {
+        if (color == null) return -1;
+        String hex = color.replaceAll("[^0-9A-Fa-f]", "");
+        if (hex.length() < 6) return -1;
+        try {
+            return Integer.parseInt(hex.substring(hex.length() - 6), 16);
+        } catch (NumberFormatException e) {
+            return -1;
         }
     }
 

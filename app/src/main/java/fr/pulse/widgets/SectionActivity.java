@@ -16,6 +16,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import java.util.concurrent.ExecutorService;
@@ -46,6 +47,7 @@ public class SectionActivity extends Activity {
     private FrameLayout preview;
     private ImageView previewClock;
     private LinearLayout swatches;
+    private Switch accentAuto;
     private TextView breezyStatus;
     private View breezyButton;
     private TextView cpuResult;
@@ -109,13 +111,16 @@ public class SectionActivity extends Activity {
         LinearLayout bg = ui.card(box);
         ui.choices(bg, Theme.BG_NAMES, Prefs.getInt(this, "bg_style", 0), i -> set("bg_style", i));
         ui.info(bg, "Android ne permet ni flou ni déformation derrière un widget : le « liquid glass » "
-                + "en reprend les reflets (arête claire, épaisseur du verre, coins lumineux).", true);
+                + "en reprend les reflets (arête claire, lueur douce sur les bords, coins lumineux).", true);
 
         ui.caption(box, "Opacité");
         ui.choices(ui.card(box), Theme.OPACITY_NAMES, Prefs.getInt(this, "bg_opacity", 1), i -> set("bg_opacity", i));
 
         ui.caption(box, "Couleur d'accent");
         LinearLayout colors = ui.card(box);
+        accentAuto = ui.switchRow(colors, "Couleurs du fond d'écran",
+                "L'accent suit la palette Material You calculée par Android. Pulse ne lit pas l'image du fond.",
+                Prefs.getBool(this, "accent_auto", false), (b, on) -> setBool("accent_auto", on));
         swatches = new LinearLayout(this);
         swatches.setOrientation(LinearLayout.HORIZONTAL);
         swatches.setPadding(ui.px(16), ui.px(16), ui.px(16), ui.px(16));
@@ -125,7 +130,12 @@ public class SectionActivity extends Activity {
             dot.setContentDescription(Theme.ACCENT_NAMES[i]);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.px(34), ui.px(34));
             lp.rightMargin = ui.px(10);
-            dot.setOnClickListener(v -> set("accent", index));
+            dot.setOnClickListener(v -> {
+                // Choisir une pastille reprend la main sur les couleurs du fond d'écran.
+                Prefs.putBool(this, "accent_auto", false);
+                if (accentAuto != null) accentAuto.setChecked(false);
+                set("accent", index);
+            });
             swatches.addView(dot, lp);
         }
         ui.custom(colors, swatches);
@@ -164,9 +174,25 @@ public class SectionActivity extends Activity {
                 v -> requestPermissions(new String[] {BreezyClient.PERMISSION}, REQ_BREEZY));
         ui.button(card, "Permissions de Pulse", v -> startActivity(new Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+
+        ui.caption(box, "Ligne de l'en-tête");
+        LinearLayout line = ui.card(box);
+        ui.info(line, "Sous l'alarme, à la place du lever ou du coucher du soleil, quand il y a lieu. "
+                + "Un toucher sur la ligne ouvre Breezy Weather.", true);
+        ui.switchRow(line, "Pluie dans l'heure", "« Pluie dans 12 min », « Pluie jusqu'à 17:20 »",
+                Prefs.getBool(this, "rain_soon", true), (b, on) -> setBool("rain_soon", on));
+        ui.caption(box, "Vigilances météo");
+        int level = 0;
+        for (int i = 0; i < Headline.LEVELS.length; i++) {
+            if (Headline.LEVELS[i] == Prefs.getInt(this, "alert_level", Headline.DEFAULT_LEVEL)) level = i;
+        }
+        ui.choices(ui.card(box), Headline.LEVEL_NAMES, level, i -> set("alert_level", Headline.LEVELS[i]));
+
         ui.caption(box, "Facultatif");
         ui.info(ui.card(box), "Dans Breezy Weather, activez le partage des mises à jour vers Pulse : le widget se "
-                + "rafraîchira dès que Breezy reçoit de nouvelles prévisions.", true);
+                + "rafraîchira dès que Breezy reçoit de nouvelles prévisions. La pluie dans l'heure n'est "
+                + "affichée que si les prévisions ont moins de 45 minutes : une mise à jour fréquente dans "
+                + "Breezy permet d'en profiter.", true);
     }
 
     // ---------- Système ----------
@@ -179,6 +205,8 @@ public class SectionActivity extends Activity {
 
         ui.caption(box, "Processeur");
         LinearLayout cpu = ui.card(box);
+        ui.switchRow(cpu, "Une barre par cœur", "Remplace la barre unique par une petite barre pour chaque cœur",
+                Prefs.getBool(this, "cpu_cores", false), (b, on) -> setBool("cpu_cores", on));
         ui.info(cpu, "Android ne donne pas la vraie charge du processeur : Pulse l'estime. Les fréquences des "
                 + "cœurs sont la source la plus fiable sous GrapheneOS.", true);
         int current = 0;
@@ -288,8 +316,9 @@ public class SectionActivity extends Activity {
                 GradientDrawable g = new GradientDrawable();
                 g.setShape(GradientDrawable.OVAL);
                 g.setColor(Theme.ACCENTS[i]);
-                if (i == selected) g.setStroke(ui.px(3), Ui.WHITE);
+                if (i == selected && !t.accentAuto) g.setStroke(ui.px(3), Ui.WHITE);
                 swatches.getChildAt(i).setBackground(g);
+                swatches.getChildAt(i).setAlpha(t.accentAuto ? 0.35f : 1f);
             }
         }
         if (breezyStatus != null) {
@@ -301,7 +330,12 @@ public class SectionActivity extends Activity {
                 if (w.state == WeatherData.OK) {
                     msg = "✓ Accès autorisé · " + w.place
                             + (w.refreshTime > 0 ? "\nDonnées de Breezy mises à jour à " + Fmt.hhmm(w.refreshTime) : "")
-                            + "\n" + w.hours.size() + " heures et " + w.days.size() + " jours de prévisions lus.";
+                            + "\n" + w.hours.size() + " heures et " + w.days.size() + " jours de prévisions lus."
+                            + "\nPluie dans l'heure : " + (w.minutelySource == null
+                                    ? "non fournie par la source choisie dans Breezy" : w.minutelySource)
+                            + "\nVigilances : " + (w.alertSource == null
+                                    ? "non fournies par la source choisie dans Breezy" : w.alertSource
+                                    + " · " + w.alerts.size() + " en cours ou à venir");
                 } else {
                     msg = w.problem();
                 }

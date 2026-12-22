@@ -51,10 +51,10 @@ public class PulseWidget extends AppWidgetProvider {
     }
 
     static RemoteViews build(Context c, AppWidgetManager m, int id, WeatherData w, SystemStats s, Theme t,
-                             long now, boolean imageClock) {
+                             long now, boolean imageClock, Headline line) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_pulse);
         Pages.background(v, t);
-        Pages.header(c, v, t, w, now, imageClock);
+        Pages.header(c, v, t, w, now, imageClock, line);
         Pages.tabs(c, v, t, id, Prefs.page(c, id));
         if (w != null && w.state == WeatherData.OK) {
             // L'onglet Météo prend l'icône du temps qu'il fait.

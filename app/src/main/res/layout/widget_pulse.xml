@@ -94,11 +94,29 @@
                     android:text="07:30" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/hdr_sun"
-                style="@style/Small"
+            <!-- Ligne contextuelle : vigilance, sinon pluie dans l'heure, sinon lever ou coucher du soleil -->
+            <LinearLayout
+                android:id="@+id/hdr_ctx"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:text="Coucher 16:56" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/hdr_ctx_icon"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="4dp"
+                    android:src="@drawable/ic_umbrella"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/hdr_sun"
+                    style="@style/Small"
+                    android:ellipsize="end"
+                    android:text="Coucher 16:56" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

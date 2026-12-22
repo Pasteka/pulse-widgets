@@ -31,8 +31,12 @@ final class Theme {
     final boolean minutesAccent;
     final boolean animations;
     final boolean ramInGb;
+    /** Une petite barre par cœur au lieu de la barre unique du processeur. */
+    final boolean coreBars;
+    /** L'accent suit la palette du fond d'écran (Material You). */
+    final boolean accentAuto;
 
-    private Theme(Context c, int accent, int background, int clockStyle) {
+    private Theme(Context c, int accent, boolean accentAuto, int background, int clockStyle) {
         this.accent = accent;
         this.secondary = blend(accent, 0xFFC0C8D6, 0.65f);
         this.background = background;
@@ -40,19 +44,36 @@ final class Theme {
         this.minutesAccent = Prefs.getBool(c, "clock_minutes_accent", true);
         this.animations = Prefs.getBool(c, "animations", false);
         this.ramInGb = Prefs.getBool(c, "ram_gb", false);
+        this.coreBars = Prefs.getBool(c, "cpu_cores", false);
+        this.accentAuto = accentAuto;
     }
 
     static Theme load(Context c) {
         int a = clamp(Prefs.getInt(c, "accent", 0), ACCENTS.length);
         int s = clamp(Prefs.getInt(c, "bg_style", 0), BACKGROUNDS.length);
         int o = clamp(Prefs.getInt(c, "bg_opacity", 1), 3);
-        return new Theme(c, ACCENTS[a], BACKGROUNDS[s][o],
+        boolean auto = Prefs.getBool(c, "accent_auto", false);
+        int accent = auto ? wallpaperAccent(c, ACCENTS[a]) : ACCENTS[a];
+        return new Theme(c, accent, auto, BACKGROUNDS[s][o],
                 clamp(Prefs.getInt(c, "clock_style", ClockRenderer.DEFAULT_STYLE), ClockRenderer.STYLE_NAMES.length));
     }
 
     /** Empreinte des réglages, pour ne pas redessiner un widget inchangé. */
     String fingerprint() {
-        return accent + "/" + background + "/" + clockStyle + "/" + minutesAccent + "/" + animations + "/" + ramInGb;
+        return accent + "/" + background + "/" + clockStyle + "/" + minutesAccent + "/" + animations + "/" + ramInGb
+                + "/" + coreBars;
+    }
+
+    /**
+     * Teinte claire de la palette Material You, calculée par Android à partir du fond d'écran.
+     * Aucune permission : Pulse ne lit pas l'image, seulement les couleurs que le système publie.
+     */
+    static int wallpaperAccent(Context c, int fallback) {
+        try {
+            return c.getColor(android.R.color.system_accent1_200);
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 
     /** Couleur intermédiaire : part = poids de b. */

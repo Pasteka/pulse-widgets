@@ -2,12 +2,12 @@
 
 Widgets d'écran d'accueil pour Android (pensés pour GrapheneOS et Niagara Launcher) :
 
-- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, lever/coucher du soleil) et, en dessous, une page au choix par onglets en icônes : **Météo** (actuelle, min/max, 5 prochaines heures), **Prévisions** (5 jours, jauges min/max), **Système** (batterie, autonomie, CPU par cœur, RAM, état thermique).
+- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, puis une ligne contextuelle : vigilance météo, sinon pluie dans l'heure, sinon lever ou coucher du soleil) et, en dessous, une page au choix par onglets en icônes : **Météo** (actuelle, min/max, vent, humidité, 5 prochaines heures), **Prévisions** (5 jours, jauges min/max), **Système** (batterie, autonomie, CPU, RAM, état thermique).
 - **Météo** et **System Pulse** : les mêmes pages en widgets séparés.
 
 La météo vient de **Breezy Weather**, déjà installé sur le téléphone. Le système : batterie (niveau, état, puissance, autonomie estimée, courbe sur 24 h), processeur, mémoire, température.
 
-Réglages façon menu Android : effet du fond (liquid glass par défaut, verre classique, contour, transparent), opacité, couleur d'accent, 8 styles d'horloge, animations facultatives (pluie, neige, soleil, reflet de charge, animées par le lanceur).
+Réglages façon menu Android : effet du fond (liquid glass par défaut, verre classique, contour, transparent), opacité, couleur d'accent (au choix, ou celle du fond d'écran via Material You), 8 styles d'horloge, animations facultatives (pluie, neige, soleil, reflet de charge, animées par le lanceur), seuil des vigilances, pluie dans l'heure, barres par cœur du processeur.
 
 ## Ce que l'appli peut faire, et rien d'autre
 
@@ -43,7 +43,7 @@ L'horloge est dessinée avec **Google Sans Flex**, police libre sous licence SIL
 
 ## Modifier les icônes et les fonds
 
-Les icônes sont générées par `tools/icons.py` (`python3 tools/icons.py android app/src/main/res`), les fonds par `tools/backgrounds.py` (`glass_*.xml`). Les fichiers `widget_bg*.xml` des versions précédentes ne servent plus.
+Les icônes sont générées par `tools/icons.py` (`python3 tools/icons.py android app/src/main/res`), les fonds par `tools/backgrounds.py` (`python3 tools/backgrounds.py android app/src/main/res`, fichiers `glass_*.xml` ; `preview` pour un aperçu avant / après). Les fichiers `widget_bg*.xml` des versions précédentes ne servent plus.
 
 ## Crédits
 

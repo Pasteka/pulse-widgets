@@ -116,12 +116,14 @@ final class Updater {
         boolean imageClock = Prefs.unlockMode(c) && PulseService.running;
         // L'heure dessinée en image change chaque minute ; l'horloge native, elle, se met à jour seule.
         boolean drawnClock = imageClock && !ClockRenderer.isNative(t);
+        // Ligne contextuelle : « dans 12 min » seulement si l'en-tête est redessiné chaque minute.
+        Headline line = Headline.compute(c, lastWeather, now, imageClock);
         String base = t.fingerprint() + "|" + weatherFp() + "|" + statsFp() + "|" + imageClock
                 + "|" + (drawnClock ? now / 60_000L : now / 3600_000L) + "|" + Pages.nextAlarm(c)
-                + "|" + Pages.sunLabel(lastWeather, now);
+                + "|" + line.kind + line.text;
         for (int id : ids) {
             String fp = base + "|" + Prefs.page(c, id) + "|" + sizeFp(m, id);
-            push(m, id, fp, () -> PulseWidget.build(c, m, id, lastWeather, lastStats, t, now, imageClock));
+            push(m, id, fp, () -> PulseWidget.build(c, m, id, lastWeather, lastStats, t, now, imageClock, line));
         }
     }
 
