@@ -102,36 +102,32 @@ final class Profile {
         return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
     }
 
-    /** Bouton de 34 dp : photo ronde ; sans photo, deux flèches dans un cercle. */
+    /** Bouton de 40 dp : photo ronde ; sans photo, deux flèches dans un cercle. */
     static Bitmap icon(Context c, Theme t) {
         float d = c.getResources().getDisplayMetrics().density;
-        float dia = 34 * d;
-        float r = dia / 2;
-        int size = (int) Math.ceil(37 * d);
+        int size = Math.round(40 * d);
+        float r = size / 2f;
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(out);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         Bitmap photo = photo(c);
-        // Le cercle est calé à droite, sur l'alignement du reste du widget.
-        float cx = size - r;
         if (photo != null) {
             BitmapShader sh = new BitmapShader(photo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             Matrix m = new Matrix();
-            m.setScale(dia / photo.getWidth(), dia / photo.getHeight());
-            m.postTranslate(cx - r, 0);
+            m.setScale(size / (float) photo.getWidth(), size / (float) photo.getHeight());
             sh.setLocalMatrix(m);
             p.setShader(sh);
-            cv.drawCircle(cx, r, r, p);
+            cv.drawCircle(r, r, r, p);
             p.setShader(null);
         } else {
             p.setColor(0x1AFFFFFF);
-            cv.drawCircle(cx, r, r, p);
+            cv.drawCircle(r, r, r, p);
         }
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(photo == null ? d : 1.2f * d);
         p.setColor(photo == null ? 0x47FFFFFF : 0xA6FFFFFF);
-        cv.drawCircle(cx, r, r - 0.6f * d, p);
-        if (photo == null) arrows(cv, cx, r, 18 * d, t.accent, 1.8f);
+        cv.drawCircle(r, r, r - 0.6f * d, p);
+        if (photo == null) arrows(cv, r, r, 20 * d, t.accent, 1.8f);
         return out;
     }
 

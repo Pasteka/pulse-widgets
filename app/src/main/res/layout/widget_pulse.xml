@@ -152,14 +152,14 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Zone tactile de 44 dp, image de 34 dp -->
+        <!-- Zone tactile de 44 dp, image de 40 dp, centrée sur les onglets et calée à droite -->
         <ImageView
             android:id="@+id/profile"
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:contentDescription="Changer de profil"
-            android:paddingStart="7dp"
-            android:paddingTop="5dp"
+            android:paddingStart="4dp"
+            android:paddingTop="2dp"
             android:paddingEnd="0dp"
             android:paddingBottom="2dp"
             android:scaleType="fitEnd"

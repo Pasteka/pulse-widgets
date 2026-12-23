@@ -205,7 +205,7 @@ final class BreezyClient {
         long today = Sun.dayStart(now, w.tz);
         JSONArray daily = json.optJSONArray("daily");
         if (daily != null) {
-            for (int i = 0; i < daily.length() && w.days.size() < 5; i++) {
+            for (int i = 0; i < daily.length() && w.days.size() < 6; i++) {
                 JSONObject o = daily.optJSONObject(i);
                 if (o == null) continue;
                 long t = o.optLong("date", 0);

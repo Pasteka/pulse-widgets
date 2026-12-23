@@ -2,7 +2,7 @@
 
 Widgets d'écran d'accueil pour Android (pensés pour GrapheneOS et Niagara Launcher) :
 
-- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, puis une ligne contextuelle : vigilance météo, sinon pluie dans l'heure, sinon lever ou coucher du soleil) et, en dessous, une page au choix par onglets en icônes : **Météo** (actuelle, min/max, indicateurs vent, humidité, UV et pollen, 5 prochaines heures), **Prévisions** (5 jours, jauges min/max), **Système** (batterie, autonomie, CPU, RAM, état thermique). À droite des onglets, un bouton ouvre la liste des profils Android.
+- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, puis une ligne contextuelle : vigilance météo, sinon pluie dans l'heure, sinon lever ou coucher du soleil) et, en dessous, une page au choix par onglets en icônes : **Météo** (actuelle, min/max, indicateurs vent, humidité, UV et pollen, 5 prochaines heures), **Prévisions** (6 jours, jauges min/max), **Système** (batterie, autonomie, CPU, RAM, état thermique). À droite des onglets, un bouton ouvre la liste des profils Android.
 - **Météo** et **System Pulse** : les mêmes pages en widgets séparés.
 
 La météo vient de **Breezy Weather**, déjà installé sur le téléphone. Le système : batterie (niveau, état, puissance, autonomie estimée, courbe sur 24 h), processeur, mémoire, température.

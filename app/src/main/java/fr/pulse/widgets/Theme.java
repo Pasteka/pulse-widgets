@@ -27,11 +27,16 @@ final class Theme {
     private static final int[] LEVELS = {0, 0, 0xFFFFE45C, 0xFFFFB82B, 0xFFFF8A8A};
 
     final int accent;
+    /** Barre de batterie quand le téléphone est branché. */
+    static final int CHARGE = 0xFF6FDC9A;
+
     final int secondary;
     final int background;
     final int clockStyle;      // index dans ClockRenderer.STYLE_NAMES
     final boolean minutesAccent;
     final boolean animations;
+    /** Onde sur la barre de batterie pendant la charge. */
+    final boolean chargeWave;
     final boolean ramInGb;
     /** Une petite barre par cœur au lieu de la barre unique du processeur. */
     final boolean coreBars;
@@ -45,6 +50,7 @@ final class Theme {
         this.clockStyle = clockStyle;
         this.minutesAccent = Prefs.getBool(c, "clock_minutes_accent", true);
         this.animations = Prefs.getBool(c, "animations", false);
+        this.chargeWave = Prefs.getBool(c, "charge_wave", true);
         this.ramInGb = Prefs.getBool(c, "ram_gb", false);
         this.coreBars = Prefs.getBool(c, "cpu_cores", false);
         this.accentAuto = accentAuto;
@@ -68,7 +74,7 @@ final class Theme {
     /** Empreinte des réglages, pour ne pas redessiner un widget inchangé. */
     String fingerprint() {
         return accent + "/" + background + "/" + clockStyle + "/" + minutesAccent + "/" + animations + "/" + ramInGb
-                + "/" + coreBars;
+                + "/" + coreBars + "/" + chargeWave;
     }
 
     /**

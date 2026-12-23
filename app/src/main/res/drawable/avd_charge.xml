@@ -1,17 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Animation lue par le lanceur lui-même (aucun réveil de Pulse). -->
+<!-- Onde de charge : une lueur glisse de la gauche vers le niveau atteint, puis marque une pause.
+     Animation jouée par le lanceur lui-même, seulement quand il est affiché (aucun réveil de Pulse). -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector android:width="100dp" android:height="8dp" android:viewportWidth="100" android:viewportHeight="8">
-            <group android:name="band" android:translateX="-30">
-                <path android:pathData="M0 0h24v8h-24z" android:fillColor="#FFFFFFFF" android:fillAlpha="0.35" />
+            <group android:name="band" android:translateX="-48">
+                <path android:pathData="M0 0h48v8h-48z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="48" android:endY="0">
+                            <item android:offset="0" android:color="#00FFFFFF" />
+                            <item android:offset="0.78" android:color="#B8FFFFFF" />
+                            <item android:offset="1" android:color="#00FFFFFF" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
             </group>
         </vector>
     </aapt:attr>
     <target android:name="band">
         <aapt:attr name="android:animation">
-            <objectAnimator android:duration="1800" android:propertyName="translateX" android:repeatCount="infinite" android:repeatMode="restart" android:valueFrom="-30" android:valueTo="106" android:valueType="floatType" android:interpolator="@android:anim/accelerate_decelerate_interpolator" />
+            <objectAnimator android:duration="2600" android:interpolator="@android:anim/linear_interpolator" android:repeatCount="infinite" android:repeatMode="restart">
+                <propertyValuesHolder android:propertyName="translateX" android:valueType="floatType">
+                    <keyframe android:fraction="0" android:value="-48" />
+                    <keyframe android:fraction="0.75" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="101" />
+                    <keyframe android:fraction="1" android:value="101" />
+                </propertyValuesHolder>
+            </objectAnimator>
         </aapt:attr>
     </target>
 </animated-vector>

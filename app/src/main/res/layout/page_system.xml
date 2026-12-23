@@ -68,19 +68,32 @@
             android:progress="41"
             android:progressDrawable="@drawable/bar" />
 
-        <!-- Reflet animé pendant la charge (si les animations sont activées) -->
-        <ProgressBar
-            android:id="@+id/sys_shimmer"
+        <!-- Onde de charge : weightSum la limite à la partie remplie de la barre (voir Pages.system) -->
+        <LinearLayout
+            android:id="@+id/sys_charge"
             android:layout_width="match_parent"
             android:layout_height="8dp"
-            android:indeterminate="true"
-            android:indeterminateDrawable="@drawable/avd_charge"
-            android:indeterminateOnly="false"
-            android:indeterminateTint="#FFFFFFFF"
-            android:indeterminateTintMode="src_in"
-            android:maxHeight="8dp"
-            android:minHeight="8dp"
-            android:visibility="gone" />
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            android:weightSum="1">
+
+            <ProgressBar
+                android:layout_width="0dp"
+                android:layout_height="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/charge_clip"
+                android:clipToOutline="true"
+                android:importantForAccessibility="no"
+                android:indeterminate="true"
+                android:indeterminateDrawable="@drawable/avd_charge"
+                android:indeterminateOnly="false"
+                android:indeterminateTint="#FFFFFFFF"
+                android:indeterminateTintMode="src_in"
+                android:maxHeight="8dp"
+                android:minWidth="0dp"
+                android:minHeight="8dp" />
+        </LinearLayout>
     </FrameLayout>
 
     <LinearLayout

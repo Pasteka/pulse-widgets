@@ -198,7 +198,7 @@ final class Updater {
     private static String statsFp() {
         SystemStats s = lastStats;
         if (s == null) return "-";
-        return s.batteryPct + "/" + s.status + "/" + s.cpuPct + "/" + s.ramPct + "/" + Math.round(s.tempC)
+        return s.batteryPct + "/" + s.status + "/" + s.plugged + "/" + s.cpuPct + "/" + s.ramPct + "/" + Math.round(s.tempC)
                 + "/" + Math.round(s.powerW * 10) + "/" + s.thermal + "/" + Arrays.hashCode(s.cores)
                 + "/" + (s.time / 300_000L);
     }

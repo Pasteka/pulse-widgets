@@ -7,7 +7,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.RemoteViews;
 
-/** Widget « Pulse » : en-tête fixe (horloge, date, alarme) + pages Météo / 5 jours / Système au toucher. */
+/** Widget « Pulse » : en-tête fixe (horloge, date, alarme) + pages Météo / Prévisions / Système au toucher. */
 public class PulseWidget extends AppWidgetProvider {
     static final String ACTION_PAGE = "fr.pulse.widgets.action.PAGE";
     static final String EXTRA_PAGE = "page";
@@ -54,7 +54,7 @@ public class PulseWidget extends AppWidgetProvider {
                              long now, boolean imageClock, Headline line) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_pulse);
         Pages.background(v, t);
-        Pages.header(c, v, t, w, now, imageClock, line);
+        Pages.header(c, v, t, w, now, imageClock, line, Pages.widthDp(m, id));
         int page = Prefs.page(c, id);
         Pages.tabs(c, v, t, id, page);
         Pages.profile(c, v, t);
@@ -65,7 +65,7 @@ public class PulseWidget extends AppWidgetProvider {
         // Seule la page affichée est remplie : les deux autres sont masquées.
         switch (page) {
             case Pages.DAYS:
-                Pages.days(c, v, w, t, now, Pages.widthDp(m, id));
+                Pages.days(c, v, w, t, now, Pages.widthDp(m, id), 6);
                 break;
             case Pages.SYSTEM:
                 Pages.system(c, v, s, t);

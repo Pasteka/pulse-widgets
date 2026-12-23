@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Bundle;
@@ -36,12 +37,18 @@ final class Pages {
     private static final int[] I_TEXT = {R.id.wx_wind, R.id.wx_hum, R.id.wx_uv, R.id.wx_pollen};
     private static final int[] I_GAP = {R.id.wx_gap1, R.id.wx_gap2, R.id.wx_gap3};
 
-    private static final int[] F_NAME = {R.id.f0_name, R.id.f1_name, R.id.f2_name, R.id.f3_name, R.id.f4_name};
-    private static final int[] F_ICON = {R.id.f0_icon, R.id.f1_icon, R.id.f2_icon, R.id.f3_icon, R.id.f4_icon};
-    private static final int[] F_POP = {R.id.f0_pop, R.id.f1_pop, R.id.f2_pop, R.id.f3_pop, R.id.f4_pop};
-    private static final int[] F_MIN = {R.id.f0_min, R.id.f1_min, R.id.f2_min, R.id.f3_min, R.id.f4_min};
-    private static final int[] F_BAR = {R.id.f0_bar, R.id.f1_bar, R.id.f2_bar, R.id.f3_bar, R.id.f4_bar};
-    private static final int[] F_MAX = {R.id.f0_max, R.id.f1_max, R.id.f2_max, R.id.f3_max, R.id.f4_max};
+    private static final int[] F_NAME = {R.id.f0_name, R.id.f1_name, R.id.f2_name, R.id.f3_name, R.id.f4_name,
+        R.id.f5_name};
+    private static final int[] F_ICON = {R.id.f0_icon, R.id.f1_icon, R.id.f2_icon, R.id.f3_icon, R.id.f4_icon,
+        R.id.f5_icon};
+    private static final int[] F_POP = {R.id.f0_pop, R.id.f1_pop, R.id.f2_pop, R.id.f3_pop, R.id.f4_pop,
+        R.id.f5_pop};
+    private static final int[] F_MIN = {R.id.f0_min, R.id.f1_min, R.id.f2_min, R.id.f3_min, R.id.f4_min,
+        R.id.f5_min};
+    private static final int[] F_BAR = {R.id.f0_bar, R.id.f1_bar, R.id.f2_bar, R.id.f3_bar, R.id.f4_bar,
+        R.id.f5_bar};
+    private static final int[] F_MAX = {R.id.f0_max, R.id.f1_max, R.id.f2_max, R.id.f3_max, R.id.f4_max,
+        R.id.f5_max};
 
     private static final int[] FX = {R.id.fx_rain, R.id.fx_snow, R.id.fx_sun};
 
@@ -61,10 +68,16 @@ final class Pages {
     // ---------- En-tête : horloge, date, alarme, soleil ----------
 
     static void header(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock,
-                       Headline line) {
+                       Headline line, int widthDp) {
         boolean image = imageClock && !ClockRenderer.isNative(t);
+        int clockWidth = 0;
         if (image) {
-            v.setImageViewBitmap(R.id.clock_img, ClockRenderer.render(c, t, now, 46));
+            // Trois lignes de haut ; un peu moins si le widget est étroit, pour garder 108 dp à la date.
+            float widest = (widthDp - 158) * c.getResources().getDisplayMetrics().density / 3.2f;
+            Bitmap clock = ClockRenderer.render(c, t, now,
+                    Math.max(1, Math.min(ClockRenderer.headerHeight(c), widest)), ClockRenderer.headerBelow(c));
+            v.setImageViewBitmap(R.id.clock_img, clock);
+            clockWidth = clock.getWidth();
             v.setViewVisibility(R.id.clock_img, View.VISIBLE);
             v.setViewVisibility(R.id.clock_native, View.GONE);
             v.setContentDescription(R.id.clock_img, Fmt.hhmm(now));
@@ -92,7 +105,8 @@ final class Pages {
 
         // Ligne contextuelle : un toucher ouvre Breezy Weather (détail de la vigilance ou de la pluie).
         v.setViewVisibility(R.id.hdr_ctx, line.text.isEmpty() ? View.GONE : View.VISIBLE);
-        v.setTextViewText(R.id.hdr_sun, line.text);
+        v.setTextViewText(R.id.hdr_sun, clockWidth == 0 ? line.text : line.fit(c, room(c, widthDp, clockWidth)));
+        if (line.kind != Headline.SUN) v.setContentDescription(R.id.hdr_sun, line.text);
         int color = line.color(t);
         v.setTextColor(R.id.hdr_sun, color);
         if (line.icon() != 0) {
@@ -103,6 +117,11 @@ final class Pages {
             v.setViewVisibility(R.id.hdr_ctx_icon, View.GONE);
         }
         v.setOnClickPendingIntent(R.id.hdr_ctx, openBreezy(c, w));
+    }
+
+    /** Place à droite de l'horloge, en pixels : bords du widget (2 x 20 dp), marge de 10 dp, 2 dp de sécurité. */
+    private static float room(Context c, int widthDp, int clockWidth) {
+        return (widthDp - 52) * c.getResources().getDisplayMetrics().density - clockWidth;
     }
 
     /** Prochaine alarme (pour l'empreinte : le widget change si elle change). */
@@ -288,8 +307,10 @@ final class Pages {
 
     // ---------- Page Prévisions ----------
 
-    static void days(Context c, RemoteViews v, WeatherData w, Theme t, long now, int widthDp) {
-        int n = (w == null || w.state != WeatherData.OK) ? 0 : Math.min(F_NAME.length, w.days.size());
+    /** rows : nombre de jours affichés, 6 dans le widget Pulse, 5 dans le widget Météo (moins de place). */
+    static void days(Context c, RemoteViews v, WeatherData w, Theme t, long now, int widthDp, int rows) {
+        int n = (w == null || w.state != WeatherData.OK) ? 0 : Math.min(rows, w.days.size());
+        v.setViewVisibility(R.id.f5_row, n > 5 ? View.VISIBLE : View.GONE);
         double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
         for (int i = 0; i < n; i++) {
             WeatherData.Day d = w.days.get(i);
@@ -332,8 +353,8 @@ final class Pages {
         v.setTextColor(R.id.cpu_label, t.secondary);
         v.setTextColor(R.id.ram_label, t.secondary);
         v.setTextColor(R.id.temp_label, t.secondary);
-        v.setViewVisibility(R.id.sys_shimmer, View.GONE);
         if (s == null) {
+            v.setViewVisibility(R.id.sys_charge, View.GONE);
             v.setTextViewText(R.id.sys_pct, "—");
             v.setTextViewText(R.id.sys_status, "Lecture…");
             v.setTextViewText(R.id.sys_autonomy, "");
@@ -348,10 +369,11 @@ final class Pages {
         v.setTextColor(R.id.sys_autonomy, t.accent);
 
         v.setProgressBar(R.id.sys_bar, 100, Math.max(0, s.batteryPct), false);
-        v.setColorStateList(R.id.sys_bar, "setProgressTintList", accent);
-        if (t.animations && s.status == BatteryManager.BATTERY_STATUS_CHARGING) {
-            v.setViewVisibility(R.id.sys_shimmer, View.VISIBLE);
-        }
+        // Branché : barre verte. En train de charger : une onde la parcourt jusqu'au niveau atteint.
+        v.setColorStateList(R.id.sys_bar, "setProgressTintList", s.plugged ? ColorStateList.valueOf(Theme.CHARGE) : accent);
+        boolean wave = t.chargeWave && s.status == BatteryManager.BATTERY_STATUS_CHARGING && s.batteryPct > 0;
+        if (wave) v.setFloat(R.id.sys_charge, "setWeightSum", 100f / Math.max(5, Math.min(100, s.batteryPct)));
+        v.setViewVisibility(R.id.sys_charge, wave ? View.VISIBLE : View.GONE);
 
         // CPU : valeur, fréquence maximale du moment ; barre unique, ou une barre par cœur (réglage).
         v.setTextViewText(R.id.cpu_val, s.cpuPct >= 0 ? s.cpuPct + "%" : "—");

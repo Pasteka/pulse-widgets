@@ -150,8 +150,8 @@ public class SectionActivity extends Activity {
         ui.custom(colors, swatches);
 
         ui.caption(box, "Animations");
-        ui.switchRow(ui.card(box), "Animer la météo et la charge",
-                "Pluie, neige, rayons du soleil, reflet sur la batterie en charge. C'est le lanceur qui anime : "
+        ui.switchRow(ui.card(box), "Animer la météo",
+                "Pluie, neige, rayons du soleil. C'est le lanceur qui anime : "
                         + "Pulse ne se réveille pas pour ça.",
                 Prefs.getBool(this, "animations", false), (b, on) -> setBool("animations", on));
     }
@@ -306,6 +306,10 @@ public class SectionActivity extends Activity {
         cpuResult = ui.info(cpu, "", false);
         cpuResult.setVisibility(View.GONE);
 
+        ui.caption(box, "Batterie");
+        ui.switchRow(ui.card(box), "Animer la charge", "Une onde parcourt la barre verte pendant que le téléphone charge",
+                Prefs.getBool(this, "charge_wave", true), (b, on) -> setBool("charge_wave", on));
+
         ui.caption(box, "Batterie · valeurs brutes");
         battery = ui.info(ui.card(box), "", false);
     }
@@ -396,7 +400,8 @@ public class SectionActivity extends Activity {
         Theme t = Theme.load(this);
         if (preview != null) {
             preview.setBackgroundResource(t.background);
-            previewClock.setImageBitmap(ClockRenderer.render(this, t, System.currentTimeMillis(), 46));
+            previewClock.setImageBitmap(ClockRenderer.render(this, t, System.currentTimeMillis(),
+                    ClockRenderer.headerHeight(this), 0));
         }
         if (swatches != null) {
             int selected = Prefs.getInt(this, "accent", 0);

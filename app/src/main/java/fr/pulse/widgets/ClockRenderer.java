@@ -8,6 +8,8 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
 
 import java.util.Calendar;
 import java.util.Locale;
@@ -63,8 +65,42 @@ final class ClockRenderer {
         return font;
     }
 
-    /** heightDp = hauteur des chiffres des heures. */
-    static Bitmap render(Context c, Theme t, long now, int heightDp) {
+    /** Taille des textes à droite de l'horloge, en sp (voir widget_pulse.xml). */
+    private static final float DATE_SP = 16, LINE_SP = 13;
+
+    /**
+     * Hauteur des chiffres, en pixels, pour couvrir les trois lignes d'à côté : du haut des lettres
+     * de la date jusqu'à la ligne d'écriture de la troisième. Mesurée avec la police du téléphone.
+     */
+    static float headerHeight(Context c) {
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        Paint date = system(dm, DATE_SP, Typeface.DEFAULT_BOLD);
+        Paint.FontMetricsInt a = date.getFontMetricsInt();
+        Paint.FontMetricsInt b = system(dm, LINE_SP, Typeface.DEFAULT).getFontMetricsInt();
+        Rect r = new Rect();
+        date.getTextBounds("H", 0, 1, r);
+        float line2 = Math.max(15 * dm.density, b.bottom - b.top);
+        // Marges de la mise en page : 3 dp puis 1 dp.
+        return (a.bottom + r.height()) + 3 * dm.density + line2 + 1 * dm.density - b.top;
+    }
+
+    /** Espace sous la ligne d'écriture de la dernière ligne de texte, en pixels. */
+    static float headerBelow(Context c) {
+        return system(c.getResources().getDisplayMetrics(), LINE_SP, Typeface.DEFAULT).getFontMetricsInt().bottom;
+    }
+
+    static Paint system(DisplayMetrics dm, float sp, Typeface face) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(face);
+        p.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm));
+        return p;
+    }
+
+    /**
+     * target = hauteur des chiffres des heures, en pixels.
+     * below = espace minimal gardé sous leur ligne d'écriture, pour s'aligner sur un texte voisin.
+     */
+    static Bitmap render(Context c, Theme t, long now, float target, float below) {
         float d = c.getResources().getDisplayMetrics().density;
         int style = t.clockStyle >= STYLES.length ? 1 : Math.max(0, t.clockStyle);
         float[] s = STYLES[style];
@@ -80,16 +116,18 @@ final class ClockRenderer {
         Rect r = new Rect();
         big.setTextSize(100);
         big.getTextBounds("0123456789", 0, 10, r);
-        float target = heightDp * d;
-        big.setTextSize(target * 100f / Math.max(1, r.height()));
+        big.setTextSize(target * 100f / Math.max(1, -r.top));
         Paint small = paint(c, variation);
         small.setTextSize(big.getTextSize() * s[4]);
 
         int[] colors = colors(t, mode);
 
         // Première passe : position de chaque chiffre et encombrement total.
+        // Hauteur commune à tous les chiffres : l'heure ne bouge pas d'un pixel d'une minute à l'autre.
+        big.getTextBounds("0123456789", 0, 10, r);
+        float top = r.top, bottom = r.bottom;
         float[] xs = new float[4];
-        float x = 0, left = Float.MAX_VALUE, right = -Float.MAX_VALUE, top = 0, bottom = 0;
+        float x = 0, left = Float.MAX_VALUE, right = -Float.MAX_VALUE;
         for (int k = 0; k < 4; k++) {
             Paint p = k < 2 ? big : small;
             if (k == 2 && s[4] < 1f) x += target * 0.14f;
@@ -98,14 +136,13 @@ final class ClockRenderer {
             xs[k] = x;
             left = Math.min(left, x + r.left);
             right = Math.max(right, x + r.right);
-            top = Math.min(top, r.top);
-            bottom = Math.max(bottom, r.bottom);
             x += p.measureText(ch) * (1 - s[5]);
         }
 
-        float pad = 2 * d + target * 0.04f;
+        // Marge au plus juste : l'horloge s'aligne à gauche sur le reste du widget.
+        float pad = d;
         int w = Math.max(1, Math.round(right - left + 2 * pad));
-        int h = Math.max(1, Math.round(bottom - top + 2 * pad));
+        int h = Math.max(1, Math.round(pad - top + Math.max(below, bottom + pad)));
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         float dx = pad - left;

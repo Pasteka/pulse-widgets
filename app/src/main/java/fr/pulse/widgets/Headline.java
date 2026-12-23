@@ -1,6 +1,8 @@
 package fr.pulse.widgets;
 
 import android.content.Context;
+import android.graphics.Typeface;
+import android.util.DisplayMetrics;
 
 /**
  * Troisième ligne de l'en-tête. Par ordre de priorité :
@@ -26,12 +28,27 @@ final class Headline {
 
     final int kind;
     final String text;
+    /** Version courte, si la place manque à côté de l'horloge. */
+    final String brief;
     final int level;
 
     private Headline(int kind, String text, int level) {
+        this(kind, text, text, level);
+    }
+
+    private Headline(int kind, String text, String brief, int level) {
         this.kind = kind;
         this.text = text == null ? "" : text;
+        this.brief = brief == null ? this.text : brief;
         this.level = level;
+    }
+
+    /** Le texte entier s'il tient dans la largeur donnée (icône comprise), sinon sa version courte. */
+    String fit(Context c, float width) {
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        float w = ClockRenderer.system(dm, 13, Typeface.DEFAULT).measureText(text);
+        if (icon() != 0) w += 19 * dm.density;
+        return w <= width ? text : brief;
     }
 
     /**
@@ -78,8 +95,11 @@ final class Headline {
         }
         if (best == null) return null;
         String text = label(best);
-        if (best.start > now) text += " dès " + Fmt.hourShort(best.start, w.tz);
-        return new Headline(ALERT, text, best.level);
+        if (best.start <= now) return new Headline(ALERT, text, best.level);
+        // En version courte, le niveau reste donné par la couleur du texte et de l'icône.
+        String from = " dès " + Fmt.hourShort(best.start, w.tz);
+        String what = text.substring(0, text.lastIndexOf(' '));
+        return new Headline(ALERT, text + from, (what.equals("Vigilance") ? "Vigil." : what) + from, best.level);
     }
 
     /** « Vent orange », « Orages rouges » : court, pour tenir à côté de l'horloge même à 14:08. */
@@ -130,9 +150,12 @@ final class Headline {
             // Il pleut : jusqu'à quand ?
             for (int i = cur + 1; i < w.minutes.size(); i++) {
                 WeatherData.Minute m = w.minutes.get(i);
-                if (!wet(m)) return new Headline(RAIN, word + " jusqu'à " + Fmt.hhmm(m.t, w.tz), 0);
+                if (!wet(m)) {
+                    String end = Fmt.hhmm(m.t, w.tz);
+                    return new Headline(RAIN, word + " jusqu'à " + end, word + " → " + end, 0);
+                }
             }
-            return new Headline(RAIN, word + " pendant l'heure", 0);
+            return new Headline(RAIN, word + " pendant l'heure", word + " > 1 h", 0);
         }
 
         // Il ne pleut pas : premier créneau de pluie dans l'heure.
@@ -141,10 +164,12 @@ final class Headline {
             if (m.t < now) continue;
             if (m.t - now > 60 * 60_000L) break;
             if (!wet(m)) continue;
-            String what = heavy(w, i) ? (word.equals("Pluie") ? "Forte pluie" : "Fortes précip.") : word;
-            if (!live) return new Headline(RAIN, what + " vers " + Fmt.hhmm(m.t, w.tz), 0);
+            boolean heavy = heavy(w, i);
+            String what = heavy ? (word.equals("Pluie") ? "Forte pluie" : "Fortes précip.") : word;
+            if (!live) return new Headline(RAIN, what + " vers " + Fmt.hhmm(m.t, w.tz), word + " à " + Fmt.hhmm(m.t, w.tz), 0);
             long min = (m.t - now + 59_999) / 60_000;
-            return new Headline(RAIN, min <= 1 ? what + " imminente" : what + " dans " + min + " min", 0);
+            return new Headline(RAIN, min <= 1 ? what + " imminente" : what + " dans " + min + " min",
+                    (heavy ? "Averse" : word) + " " + Math.max(1, min) + " min", 0);
         }
         return null;
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Page « Prévisions » : une ligne par jour, avec une jauge du minimum au maximum
-     (échelle commune aux 5 jours ; le point marque la température actuelle). -->
+     (échelle commune à tous les jours ; le point marque la température actuelle). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/page_days"
     android:layout_width="match_parent"
@@ -50,5 +50,15 @@
         <TextView android:id="@+id/f4_min" style="@style/FcMin" android:text="6°" />
         <ImageView android:id="@+id/f4_bar" style="@style/FcBar" />
         <TextView android:id="@+id/f4_max" style="@style/FcMax" android:text="10°" />
+    </LinearLayout>
+
+    <!-- 6e jour : seulement dans le widget Pulse, si la source le fournit -->
+    <LinearLayout android:id="@+id/f5_row" style="@style/FcRow" android:visibility="gone">
+        <TextView android:id="@+id/f5_name" style="@style/FcName" android:text="DIM" />
+        <ImageView android:id="@+id/f5_icon" style="@style/FcIcon" />
+        <TextView android:id="@+id/f5_pop" style="@style/FcPop" android:text="60 %" />
+        <TextView android:id="@+id/f5_min" style="@style/FcMin" android:text="6°" />
+        <ImageView android:id="@+id/f5_bar" style="@style/FcBar" />
+        <TextView android:id="@+id/f5_max" style="@style/FcMax" android:text="10°" />
     </LinearLayout>
 </LinearLayout>
