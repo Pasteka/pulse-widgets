@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget « Météo » seul (pour qui préfère plusieurs widgets, par exemple avec Niagara Pro). -->
+<!-- Set « Grace », widget Météo : la page seule, sans en-tête ni onglets. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -10,17 +10,7 @@
     android:paddingStart="20dp"
     android:paddingTop="16dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="16dp">
+    android:paddingBottom="14dp">
 
     <include layout="@layout/page_weather" />
-
-    <FrameLayout
-        android:id="@+id/wx_divider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="12dp"
-        android:background="@color/divider" />
-
-    <include layout="@layout/page_days" />
 </LinearLayout>

@@ -7,10 +7,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.provider.AlarmClock;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -67,17 +69,53 @@ final class Pages {
 
     // ---------- En-tête : horloge, date, alarme, soleil ----------
 
+    /** En-tête du grand widget : l'horloge à gauche, trois lignes à droite. */
     static void header(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock,
                        Headline line, int widthDp) {
-        boolean image = imageClock && !ClockRenderer.isNative(t);
-        int clockWidth = 0;
-        if (image) {
-            // Trois lignes de haut ; un peu moins si le widget est étroit, pour garder 108 dp à la date.
-            float widest = (widthDp - 158) * c.getResources().getDisplayMetrics().density / 3.2f;
+        // Un peu moins haute si le widget est étroit, pour garder 108 dp à la date.
+        int clockWidth = clock(c, v, t, now, imageClock, widthDp - 158, ClockRenderer.headerBelow(c));
+        v.setTextViewText(R.id.hdr_date, Fmt.dateMedium(now));
+        v.setTextColor(R.id.hdr_date, t.accent);
+        long next = nextAlarm(c);
+        alarm(v, t, next == 0 ? null : Fmt.alarm(next, now));
+        context(c, v, t, w, line, clockWidth == 0 ? 0 : room(c, widthDp, clockWidth));
+    }
+
+    /** Widget Horloge : la date et l'alarme tiennent dans la largeur de l'heure, juste en dessous. */
+    static void clockHeader(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock,
+                            Headline line, int widthDp) {
+        float d = c.getResources().getDisplayMetrics().density;
+        int clockWidth = clock(c, v, t, now, imageClock, widthDp - 110, 0);
+        long next = nextAlarm(c);
+        String alarm = next == 0 ? null : Fmt.alarm(next, now);
+        UnderClock u = UnderClock.fit(clockWidth - d, d, Fmt.dateMedium(now), Fmt.dateBrief(now), alarm,
+                ClockRenderer.system(c.getResources().getDisplayMetrics(), 13, Typeface.DEFAULT_BOLD)::measureText,
+                ClockRenderer.system(c.getResources().getDisplayMetrics(), 13, Typeface.DEFAULT)::measureText);
+        v.setTextViewText(R.id.hdr_date, u.date);
+        v.setContentDescription(R.id.hdr_date, Fmt.dateMedium(now));
+        v.setTextColor(R.id.hdr_date, t.accent);
+        alarm(v, t, alarm);
+        // Horloge du système (style H ou mode sans service) : largeur inconnue, les textes se suivent.
+        if (clockWidth > 0) v.setViewLayoutWidth(R.id.clk_under, u.width, TypedValue.COMPLEX_UNIT_PX);
+
+        boolean show = line.kind != Headline.SUN && !line.text.isEmpty();
+        if (show) {
+            float left = clockWidth > 0 ? u.width : 160 * d;
+            context(c, v, t, w, line, (widthDp - 40 - 12 - 2) * d - left);
+        }
+        v.setViewVisibility(R.id.hdr_ctx, show ? View.VISIBLE : View.GONE);
+    }
+
+    /** Dessine l'heure ; renvoie la largeur de l'image, ou 0 si l'horloge est tenue par le système. */
+    private static int clock(Context c, RemoteViews v, Theme t, long now, boolean imageClock, int maxDp, float below) {
+        int width = 0;
+        if (imageClock && !ClockRenderer.isNative(t)) {
+            // Trois lignes de haut. L'heure la plus large (00:40) fait 3,2 fois sa hauteur.
+            float widest = maxDp * c.getResources().getDisplayMetrics().density / 3.2f;
             Bitmap clock = ClockRenderer.render(c, t, now,
-                    Math.max(1, Math.min(ClockRenderer.headerHeight(c), widest)), ClockRenderer.headerBelow(c));
+                    Math.max(1, Math.min(ClockRenderer.headerHeight(c), widest)), below);
             v.setImageViewBitmap(R.id.clock_img, clock);
-            clockWidth = clock.getWidth();
+            width = clock.getWidth();
             v.setViewVisibility(R.id.clock_img, View.VISIBLE);
             v.setViewVisibility(R.id.clock_native, View.GONE);
             v.setContentDescription(R.id.clock_img, Fmt.hhmm(now));
@@ -88,24 +126,22 @@ final class Pages {
         }
         Intent alarms = new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         v.setOnClickPendingIntent(R.id.clock_box, PendingIntent.getActivity(c, 20, alarms, PendingIntent.FLAG_IMMUTABLE));
+        return width;
+    }
 
-        v.setTextViewText(R.id.hdr_date, Fmt.dateMedium(now));
-        v.setTextColor(R.id.hdr_date, t.accent);
+    /** Prochaine alarme ; text null : aucune. */
+    private static void alarm(RemoteViews v, Theme t, String text) {
+        v.setViewVisibility(R.id.hdr_alarm_row, text == null ? View.GONE : View.VISIBLE);
+        if (text == null) return;
+        v.setTextViewText(R.id.hdr_alarm, text);
+        v.setTextColor(R.id.hdr_alarm, t.secondary);
+        v.setInt(R.id.hdr_alarm_icon, "setColorFilter", t.secondary);
+    }
 
-        AlarmManager am = c.getSystemService(AlarmManager.class);
-        AlarmManager.AlarmClockInfo next = am == null ? null : am.getNextAlarmClock();
-        if (next != null) {
-            v.setViewVisibility(R.id.hdr_alarm_row, View.VISIBLE);
-            v.setTextViewText(R.id.hdr_alarm, Fmt.alarm(next.getTriggerTime(), now));
-            v.setTextColor(R.id.hdr_alarm, t.secondary);
-            v.setInt(R.id.hdr_alarm_icon, "setColorFilter", t.secondary);
-        } else {
-            v.setViewVisibility(R.id.hdr_alarm_row, View.GONE);
-        }
-
-        // Ligne contextuelle : un toucher ouvre Breezy Weather (détail de la vigilance ou de la pluie).
+    /** Vigilance, pluie ou soleil. room : place en pixels (0 : inconnue). Un toucher ouvre Breezy Weather. */
+    private static void context(Context c, RemoteViews v, Theme t, WeatherData w, Headline line, float room) {
         v.setViewVisibility(R.id.hdr_ctx, line.text.isEmpty() ? View.GONE : View.VISIBLE);
-        v.setTextViewText(R.id.hdr_sun, clockWidth == 0 ? line.text : line.fit(c, room(c, widthDp, clockWidth)));
+        v.setTextViewText(R.id.hdr_sun, room <= 0 ? line.text : line.fit(c, room));
         if (line.kind != Headline.SUN) v.setContentDescription(R.id.hdr_sun, line.text);
         int color = line.color(t);
         v.setTextColor(R.id.hdr_sun, color);
@@ -140,6 +176,16 @@ final class Pages {
         return next[0] > 0 ? "Lever " + Fmt.hhmm(next[0], w.tz) : "";
     }
 
+    /** « Coucher 16:56 » dans l'heure qui précède (ou « Lever 08:41 »), sinon null. Widget Météo du set. */
+    static String sunSoon(WeatherData w, long now) {
+        if (w == null || w.state != WeatherData.OK || w.stale(now)) return null;
+        if (Double.isNaN(w.lat) || Double.isNaN(w.lon)) return null;
+        for (long s : Sun.times(w.lat, w.lon, w.tz, now)) {
+            if (s > now && s - now <= 3600_000L) return sunLabel(w, now);
+        }
+        return null;
+    }
+
     static boolean isDaylight(WeatherData w, long now) {
         if (w == null || Double.isNaN(w.lat) || Double.isNaN(w.lon)) return true;
         long[] sun = Sun.times(w.lat, w.lon, w.tz, now);
@@ -148,11 +194,12 @@ final class Pages {
 
     // ---------- Bouton de changement de profil ----------
 
-    static void profile(Context c, RemoteViews v, Theme t) {
-        boolean on = Profile.enabled(c);
+    /** sizeDp : diamètre de la photo. */
+    static void profile(Context c, RemoteViews v, Theme t, int sizeDp) {
+        boolean on = Profile.shown(c);
         v.setViewVisibility(R.id.profile, on ? View.VISIBLE : View.GONE);
         if (!on) return;
-        v.setImageViewBitmap(R.id.profile, Profile.icon(c, t));
+        v.setImageViewBitmap(R.id.profile, Profile.icon(c, t, sizeDp));
         Intent open = new Intent(c, ProfileActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         v.setOnClickPendingIntent(R.id.profile, PendingIntent.getActivity(c, 23, open,
@@ -307,7 +354,7 @@ final class Pages {
 
     // ---------- Page Prévisions ----------
 
-    /** rows : nombre de jours affichés, 6 dans le widget Pulse, 5 dans le widget Météo (moins de place). */
+    /** rows : nombre de jours affichés. */
     static void days(Context c, RemoteViews v, WeatherData w, Theme t, long now, int widthDp, int rows) {
         int n = (w == null || w.state != WeatherData.OK) ? 0 : Math.min(rows, w.days.size());
         v.setViewVisibility(R.id.f5_row, n > 5 ? View.VISIBLE : View.GONE);

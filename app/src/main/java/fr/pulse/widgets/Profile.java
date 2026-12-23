@@ -33,8 +33,13 @@ final class Profile {
         return Prefs.getBool(c, "profile_button", true);
     }
 
+    /** Affiché si le réglage est actif et si Android a de quoi changer de profil (widget « Multiuser »). */
+    static boolean shown(Context c) {
+        return enabled(c) && ProfileActivity.provider(c) != null;
+    }
+
     static String fingerprint(Context c) {
-        return enabled(c) + "/" + Prefs.getInt(c, "profile_rev", 0);
+        return shown(c) + "/" + Prefs.getInt(c, "profile_rev", 0);
     }
 
     static boolean hasCustom(Context c) {
@@ -102,10 +107,10 @@ final class Profile {
         return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
     }
 
-    /** Bouton de 40 dp : photo ronde ; sans photo, deux flèches dans un cercle. */
-    static Bitmap icon(Context c, Theme t) {
+    /** Bouton rond : la photo ; sans photo, deux flèches dans un cercle. */
+    static Bitmap icon(Context c, Theme t, int sizeDp) {
         float d = c.getResources().getDisplayMetrics().density;
-        int size = Math.round(40 * d);
+        int size = Math.round(sizeDp * d);
         float r = size / 2f;
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(out);
@@ -127,7 +132,7 @@ final class Profile {
         p.setStrokeWidth(photo == null ? d : 1.2f * d);
         p.setColor(photo == null ? 0x47FFFFFF : 0xA6FFFFFF);
         cv.drawCircle(r, r, r - 0.6f * d, p);
-        if (photo == null) arrows(cv, r, r, 20 * d, t.accent, 1.8f);
+        if (photo == null) arrows(cv, r, r, size / 2f, t.accent, 1.8f);
         return out;
     }
 

@@ -57,7 +57,7 @@ public class PulseWidget extends AppWidgetProvider {
         Pages.header(c, v, t, w, now, imageClock, line, Pages.widthDp(m, id));
         int page = Prefs.page(c, id);
         Pages.tabs(c, v, t, id, page);
-        Pages.profile(c, v, t);
+        Pages.profile(c, v, t, 40);
         if (w != null && w.state == WeatherData.OK) {
             // L'onglet Météo prend l'icône du temps qu'il fait.
             v.setImageViewResource(R.id.tab0_icon, Pages.icon(w.at(now).code, Pages.isDaylight(w, now)));

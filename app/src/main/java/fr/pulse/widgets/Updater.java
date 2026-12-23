@@ -115,16 +115,16 @@ final class Updater {
         });
     }
 
-    /** Chaque minute, écran allumé : seulement le widget Pulse (nouvelle heure). */
+    /** Chaque minute, écran allumé : nouvelle heure, et ce qui a changé ailleurs. */
     static void tickAsync(Context ctx) {
         run(ctx, null, app -> {
             AppWidgetManager m = AppWidgetManager.getInstance(app);
-            int[] ids = m.getAppWidgetIds(new ComponentName(app, PulseWidget.class));
-            if (ids.length == 0) return;
+            if (count(app, m, PulseWidget.class, ClockWidget.class, WeatherWidget.class, ForecastWidget.class,
+                    SystemWidget.class) == 0) return;
             if (lastStats == null) refreshData(app);
-            // Page Système affichée : la batterie est relue chaque minute, le processeur non.
+            // Système affiché : la batterie est relue chaque minute, le processeur non.
             else if (systemVisible(app)) refreshStats(app);
-            drawPulse(app, m, ids, Theme.load(app));
+            drawAll(app);
         });
     }
 
@@ -152,29 +152,45 @@ final class Updater {
 
     private static void refreshData(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        int pulse = m.getAppWidgetIds(new ComponentName(c, PulseWidget.class)).length;
-        int weather = m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class)).length;
-        if (pulse + weather > 0) lastWeather = BreezyClient.read(c);
+        if (count(c, m, PulseWidget.class, ClockWidget.class, WeatherWidget.class, ForecastWidget.class) > 0) {
+            lastWeather = BreezyClient.read(c);
+        }
         refreshStats(c);
     }
 
+    private static int count(Context c, AppWidgetManager m, Class<?>... widgets) {
+        int n = 0;
+        for (Class<?> w : widgets) n += ids(c, m, w).length;
+        return n;
+    }
+
+    private static int[] ids(Context c, AppWidgetManager m, Class<?> widget) {
+        return m.getAppWidgetIds(new ComponentName(c, widget));
+    }
+
+    /** Chaque widget n'est envoyé au lanceur que si son empreinte a changé. */
     private static void drawAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         Theme t = Theme.load(c);
         long now = System.currentTimeMillis();
-        drawPulse(c, m, m.getAppWidgetIds(new ComponentName(c, PulseWidget.class)), t);
+        drawClocks(c, m, t, now);
         String base = t.fingerprint() + "|" + weatherFp(c) + "|" + (now / 3600_000L);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class))) {
-            push(m, id, base + "|" + sizeFp(m, id), () -> WeatherWidget.build(c, m, id, lastWeather, t, now));
+        String sun = Pages.sunSoon(lastWeather, now);
+        for (int id : ids(c, m, WeatherWidget.class)) {
+            push(m, id, base + "|" + sun, () -> WeatherWidget.build(c, lastWeather, t, now, sun));
         }
-        String sys = t.fingerprint() + "|" + statsFp() + "|" + (lastStats == null ? 0 : lastStats.time / 60_000L);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, SystemWidget.class))) {
+        for (int id : ids(c, m, ForecastWidget.class)) {
+            push(m, id, base + "|" + sizeFp(m, id),
+                    () -> ForecastWidget.build(c, lastWeather, t, now, Pages.widthDp(m, id)));
+        }
+        String sys = t.fingerprint() + "|" + statsFp();
+        for (int id : ids(c, m, SystemWidget.class)) {
             push(m, id, sys + "|" + sizeFp(m, id), () -> SystemWidget.build(c, lastStats, t));
         }
     }
 
-    private static void drawPulse(Context c, AppWidgetManager m, int[] ids, Theme t) {
-        long now = System.currentTimeMillis();
+    /** Les widgets qui portent l'heure : le grand widget et l'horloge du set. */
+    private static void drawClocks(Context c, AppWidgetManager m, Theme t, long now) {
         boolean imageClock = Prefs.unlockMode(c) && PulseService.running;
         // L'heure dessinée en image change chaque minute ; l'horloge native, elle, se met à jour seule.
         boolean drawnClock = imageClock && !ClockRenderer.isNative(t);
@@ -183,10 +199,14 @@ final class Updater {
         String base = t.fingerprint() + "|" + weatherFp(c) + "|" + imageClock + "|" + Profile.fingerprint(c)
                 + "|" + (drawnClock ? now / 60_000L : now / 3600_000L) + "|" + Pages.nextAlarm(c)
                 + "|" + line.kind + line.text;
-        for (int id : ids) {
+        for (int id : ids(c, m, PulseWidget.class)) {
             int page = Prefs.page(c, id);
             String fp = base + "|" + page + "|" + sizeFp(m, id) + (page == Pages.SYSTEM ? "|" + statsFp() : "");
             push(m, id, fp, () -> PulseWidget.build(c, m, id, lastWeather, lastStats, t, now, imageClock, line));
+        }
+        for (int id : ids(c, m, ClockWidget.class)) {
+            push(m, id, base + "|" + sizeFp(m, id),
+                    () -> ClockWidget.build(c, lastWeather, t, now, imageClock, line, Pages.widthDp(m, id)));
         }
     }
 

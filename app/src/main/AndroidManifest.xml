@@ -104,16 +104,17 @@
                 android:resource="@xml/widget_pulse_info" />
         </receiver>
 
+        <!-- Set de widgets à empiler (Grace Launcher) : horloge, météo, prévisions, système -->
         <receiver
-            android:name=".SystemWidget"
+            android:name=".ClockWidget"
             android:exported="false"
-            android:label="@string/widget_system_name">
+            android:label="@string/widget_clock_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_system_info" />
+                android:resource="@xml/widget_clock_info" />
         </receiver>
 
         <receiver
@@ -126,6 +127,30 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_weather_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ForecastWidget"
+            android:exported="false"
+            android:label="@string/widget_forecast_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_forecast_info" />
+        </receiver>
+
+        <receiver
+            android:name=".SystemWidget"
+            android:exported="false"
+            android:label="@string/widget_system_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_system_info" />
         </receiver>
     </application>
 </manifest>

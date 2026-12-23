@@ -131,6 +131,11 @@ final class WeatherData {
         return n;
     }
 
+    /** Vrai si les données sont trop vieilles pour s'afficher sans leur âge. */
+    boolean stale(long now) {
+        return refreshTime > 0 && now - refreshTime > WARN_AGE;
+    }
+
     /** Prévision de l'heure en cours, ou null. */
     private Hour hour(long now) {
         for (Hour h : hours) if (h.t <= now && now < h.t + 3600_000L) return h;

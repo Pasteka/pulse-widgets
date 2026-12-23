@@ -178,7 +178,7 @@ public class SectionActivity extends Activity {
     private void buildProfile() {
         LinearLayout box = ui.screen("Profil", "Passer d'un profil Android à l'autre", true);
         LinearLayout card = ui.card(box);
-        ui.switchRow(card, "Bouton dans le widget Pulse", "À droite des onglets ; ouvre la liste des profils",
+        ui.switchRow(card, "Bouton de profil", "À droite des onglets, ou à côté de l'horloge dans le set",
                 Profile.enabled(this), (b, on) -> setBool("profile_button", on));
 
         ui.caption(box, "Image du bouton");
@@ -262,9 +262,11 @@ public class SectionActivity extends Activity {
                 + "une vigilance vent, sa couleur s'applique dès 50 km/h.\nUV : maximum restant de la journée, jaune "
                 + "dès 3, orange dès 6, rouge dès 8.", true);
 
-        ui.caption(box, "Ligne de l'en-tête");
+        ui.caption(box, "Vigilance, pluie et soleil");
         LinearLayout line = ui.card(box);
-        ui.info(line, "Sous l'alarme, à la place du lever ou du coucher du soleil, quand il y a lieu. "
+        ui.info(line, "Une vigilance ou de la pluie s'affiche sous l'alarme (grand widget) ou sous la photo de profil "
+                + "(widget Horloge du set). Dans le set, le lever et le coucher du soleil apparaissent dans le "
+                + "widget Météo, pendant l'heure qui les précède. "
                 + "Un toucher sur la ligne ouvre Breezy Weather.", true);
         ui.switchRow(line, "Pluie dans l'heure", "« Pluie dans 12 min », « Pluie jusqu'à 17:20 »",
                 Prefs.getBool(this, "rain_soon", true), (b, on) -> setBool("rain_soon", on));
@@ -415,7 +417,7 @@ public class SectionActivity extends Activity {
             }
         }
         if (profileIcon != null) {
-            profileIcon.setImageBitmap(Profile.icon(this, t));
+            profileIcon.setImageBitmap(Profile.icon(this, t, 52));
             profileClear.setVisibility(Profile.hasCustom(this) ? View.VISIBLE : View.GONE);
         }
         if (breezyStatus != null) {

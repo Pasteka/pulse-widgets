@@ -38,6 +38,10 @@ final class Fmt {
     }
 
     /** « lun. 21 déc. » (heure locale du téléphone) */
+    static String dateBrief(long t) {
+        return new SimpleDateFormat("EEE d", Locale.FRANCE).format(new Date(t));
+    }
+
     static String dateMedium(long t) {
         return new SimpleDateFormat("EEE d MMM", Locale.FRANCE).format(new Date(t));
     }

@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetHost;
 import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -72,7 +73,7 @@ public class ProfileActivity extends Activity {
         manager = AppWidgetManager.getInstance(this);
         host = new AppWidgetHost(this, HOST_ID);
 
-        AppWidgetProviderInfo provider = provider();
+        AppWidgetProviderInfo provider = provider(this);
         if (provider == null) {
             fallback("Widget système des profils introuvable");
             return;
@@ -87,8 +88,9 @@ public class ProfileActivity extends Activity {
         }
     }
 
-    private AppWidgetProviderInfo provider() {
-        for (AppWidgetProviderInfo i : manager.getInstalledProvidersForPackage(PKG, null)) {
+    /** Le widget système des profils, ou null si ce téléphone ne l'a pas. */
+    static AppWidgetProviderInfo provider(Context c) {
+        for (AppWidgetProviderInfo i : AppWidgetManager.getInstance(c).getInstalledProvidersForPackage(PKG, null)) {
             if (i.provider.getClassName().endsWith(RECEIVER)) return i;
         }
         return null;

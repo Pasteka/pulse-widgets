@@ -1,9 +1,15 @@
 # Pulse
 
-Widgets d'écran d'accueil pour Android (pensés pour GrapheneOS et Niagara Launcher) :
+Widgets d'écran d'accueil pour Android (pensés pour GrapheneOS), en deux configurations :
 
-- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, puis une ligne contextuelle : vigilance météo, sinon pluie dans l'heure, sinon lever ou coucher du soleil) et, en dessous, une page au choix par onglets en icônes : **Météo** (actuelle, min/max, indicateurs vent, humidité, UV et pollen, 5 prochaines heures), **Prévisions** (6 jours, jauges min/max), **Système** (batterie, autonomie, CPU, RAM, état thermique). À droite des onglets, un bouton ouvre la liste des profils Android.
-- **Météo** et **System Pulse** : les mêmes pages en widgets séparés.
+- **Pulse · Tout-en-un** : un seul grand widget, pour Niagara Launcher et tous les lanceurs. En-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, puis vigilance météo, sinon pluie dans l'heure, sinon lever ou coucher du soleil) et, en dessous, une page au choix par onglets : **Météo**, **Prévisions**, **Système**. À droite des onglets, un bouton ouvre la liste des profils Android.
+- **Pulse Set** : quatre widgets assortis, pensés pour les piles de widgets de Grace Launcher.
+  - **Horloge** (sans fond) : heure, photo de profil, puis date et alarme calées sous l'heure ; une vigilance ou de la pluie s'affiche sous la photo.
+  - **Météo** : conditions actuelles, min/max, vent, humidité, UV, pollen, 5 prochaines heures ; lever et coucher du soleil pendant l'heure qui les précède.
+  - **Prévisions** : 6 jours, jauges min/max.
+  - **Système** : batterie, autonomie, CPU, RAM, état thermique.
+
+  Réglage conseillé dans Grace : une pile de 196 dp de haut sous l'horloge.
 
 La météo vient de **Breezy Weather**, déjà installé sur le téléphone. Le système : batterie (niveau, état, puissance, autonomie estimée, courbe sur 24 h), processeur, mémoire, température.
 

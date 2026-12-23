@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget « System Pulse » seul. -->
+<!-- Set « Grace », widget Système : la page seule, sans en-tête ni onglets. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -8,49 +8,9 @@
     android:gravity="center_vertical"
     android:orientation="vertical"
     android:paddingStart="20dp"
-    android:paddingTop="14dp"
+    android:paddingTop="16dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="16dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:id="@+id/sys_dot"
-            android:layout_width="14dp"
-            android:layout_height="14dp"
-            android:src="@drawable/dot" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:maxLines="1"
-            android:text="System Pulse"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/sys_time"
-            style="@style/Small"
-            android:text="13:59" />
-
-        <ImageView
-            android:id="@+id/sys_refresh"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginStart="10dp"
-            android:background="@drawable/circle_button"
-            android:contentDescription="Actualiser"
-            android:padding="8dp"
-            android:src="@drawable/ic_refresh" />
-    </LinearLayout>
+    android:paddingBottom="14dp">
 
     <include layout="@layout/page_system" />
 </LinearLayout>

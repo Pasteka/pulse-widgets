@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulse</string>
-    <string name="widget_pulse_name">Pulse (horloge, météo, système)</string>
-    <string name="widget_pulse_desc">Horloge, date et alarme en haut ; météo, prévisions ou système en dessous, au toucher</string>
-    <string name="widget_system_name">System Pulse</string>
-    <string name="widget_system_desc">Batterie, processeur, mémoire, température et puissance</string>
-    <string name="widget_weather_name">Météo</string>
-    <string name="widget_weather_desc">Météo actuelle, 5 prochaines heures et prévisions sur 5 jours, d\'après Breezy Weather</string>
+    <!-- Configuration 1 : un seul grand widget -->
+    <string name="widget_pulse_name">Pulse · Tout-en-un</string>
+    <string name="widget_pulse_desc">Le grand widget : horloge, date et alarme, puis météo, prévisions ou système au toucher. Pour Niagara et tous les lanceurs.</string>
+    <!-- Configuration 2 : un set de widgets, à empiler -->
+    <string name="widget_clock_name">Pulse Set · Horloge</string>
+    <string name="widget_clock_desc">Heure, date, prochaine alarme et changement de profil. À placer au-dessus de la pile.</string>
+    <string name="widget_weather_name">Pulse Set · Météo</string>
+    <string name="widget_weather_desc">Conditions actuelles, vent, humidité, UV, pollens et 5 prochaines heures. À mettre dans une pile de widgets.</string>
+    <string name="widget_forecast_name">Pulse Set · Prévisions</string>
+    <string name="widget_forecast_desc">Prévisions sur 6 jours. À mettre dans une pile de widgets.</string>
+    <string name="widget_system_name">Pulse Set · Système</string>
+    <string name="widget_system_desc">Batterie, processeur, mémoire et température. À mettre dans une pile de widgets.</string>
 </resources>

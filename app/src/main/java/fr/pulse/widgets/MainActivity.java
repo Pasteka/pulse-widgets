@@ -12,7 +12,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Ui ui = new Ui(this);
-        LinearLayout box = ui.screen("Pulse", "Widgets Pulse, Météo et System Pulse", false);
+        LinearLayout box = ui.screen("Pulse", "Widgets d'écran d'accueil", false);
 
         LinearLayout card = ui.card(box);
         ui.navRow(card, R.drawable.ic_palette, "Apparence", "Effet verre, couleur, animations",
@@ -30,10 +30,14 @@ public class MainActivity extends Activity {
         ui.navRow(card, R.drawable.ic_shield, "Confidentialité et à propos", "Permissions, licences, version",
                 () -> open(SectionActivity.ABOUT));
 
-        ui.caption(box, "Ajouter un widget");
-        ui.info(ui.card(box), "Appui long sur l'écran d'accueil → Widgets → Pulse. "
-                + "Le widget « Pulse » réunit l'horloge et trois pages au toucher ; "
-                + "« Météo » et « System Pulse » existent aussi séparément.", true);
+        ui.caption(box, "Deux façons d'utiliser Pulse");
+        LinearLayout ways = ui.card(box);
+        ui.info(ways, "Tout-en-un : un seul grand widget, avec l'horloge et trois pages au toucher. "
+                + "Pour Niagara et tous les lanceurs Android.", true);
+        ui.info(ways, "Pulse Set : quatre widgets assortis. Placez « Horloge » en haut, puis « Météo », "
+                + "« Prévisions » et « Système » dans une pile de widgets, à faire glisser. Dans Grace Launcher, "
+                + "réglez la hauteur de la pile sur 196.", true);
+        ui.info(ways, "Pour les ajouter : appui long sur l'écran d'accueil → Widgets → Pulse.", true);
     }
 
     @Override
