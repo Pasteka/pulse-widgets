@@ -4,7 +4,7 @@
     <item>
         <shape android:dither="true" android:shape="rectangle">
             <corners android:radius="30dp" />
-            <gradient android:angle="270" android:startColor="#0AFFFFFF" android:endColor="#1F2A3560" />
+            <gradient android:angle="270" android:startColor="#0AFFFFFF" android:endColor="#381A2344" />
         </shape>
     </item>
     <item>

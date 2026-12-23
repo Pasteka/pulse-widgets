@@ -71,10 +71,11 @@ def classic(start, end, a1, a2, a3):
 
 def styles():
     out = {}
-    fills = {"legere": ("0A", "1F"), "normale": ("14", "2E"), "forte": ("29", "59")}
+    # Bas du verre assez foncé pour que le texte reste lisible sur un fond clair.
+    fills = {"legere": ("0A", "38"), "normale": ("14", "57"), "forte": ("29", "80")}
     for op in OPACITIES:
-        out[f"glass_liquid_{op}"] = liquid("2A3560", *fills[op])
-        out[f"glass_lavande_{op}"] = liquid("3A2F70", *fills[op])
+        out[f"glass_liquid_{op}"] = liquid("1A2344", *fills[op])
+        out[f"glass_lavande_{op}"] = liquid("271E54", *fills[op])
     classic_alpha = {"legere": ("4D", "40", "2E"), "normale": ("73", "59", "38"), "forte": ("B3", "99", "45")}
     for op in OPACITIES:
         out[f"glass_classique_{op}"] = classic("89A0C0", "2A3550", *classic_alpha[op])

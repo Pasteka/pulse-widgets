@@ -72,18 +72,7 @@ final class SystemStats {
             }
         }
 
-        if (measureCpu) {
-            CpuProbe.Result r = CpuProbe.measure(c, Prefs.cpuMethod(c));
-            if (r != null) {
-                s.cpuPct = r.pct;
-                s.cpuSource = r.source;
-            }
-            CpuProbe.Cores k = CpuProbe.cores();
-            if (k != null) {
-                s.cores = k.ratios;
-                s.peakGhz = k.peakGhz;
-            }
-        }
+        if (measureCpu) s.setCpu(CpuProbe.measure(c, Prefs.cpuMethod(c)), CpuProbe.cores());
 
         int status = PowerManager.THERMAL_STATUS_NONE;
         PowerManager pm = c.getSystemService(PowerManager.class);
@@ -94,6 +83,23 @@ final class SystemStats {
         else if (t >= 27 || status >= PowerManager.THERMAL_STATUS_LIGHT) s.thermal = 1;
         else s.thermal = 0;
         return s;
+    }
+
+    /** Résultat d'une mesure du processeur (elle dure environ une seconde, d'où une étape à part). */
+    void setCpu(CpuProbe.Result r, CpuProbe.Cores k) {
+        cpuPct = r == null ? -1 : r.pct;
+        cpuSource = r == null ? "" : r.source;
+        cores = k == null ? null : k.ratios;
+        peakGhz = k == null ? Float.NaN : k.peakGhz;
+    }
+
+    /** Garde la dernière mesure du processeur en attendant la suivante. */
+    void keepCpu(SystemStats old) {
+        if (old == null) return;
+        cpuPct = old.cpuPct;
+        cpuSource = old.cpuSource;
+        cores = old.cores;
+        peakGhz = old.peakGhz;
     }
 
     String thermalText() {

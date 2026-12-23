@@ -10,9 +10,6 @@ import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.provider.AlarmClock;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -27,12 +24,17 @@ final class Pages {
     private static final int[] TABS = {R.id.tab0, R.id.tab1, R.id.tab2};
     private static final int[] TAB_ICONS = {R.id.tab0_icon, R.id.tab1_icon, R.id.tab2_icon};
     private static final int[] TAB_LABELS = {R.id.tab0_label, R.id.tab1_label, R.id.tab2_label};
+    private static final String[] TAB_NAMES = {"Météo", "Prévisions", "Système"};
     private static final int[] PAGES = {R.id.page_weather, R.id.page_days, R.id.page_system};
 
     private static final int[] H_TIME = {R.id.h0_time, R.id.h1_time, R.id.h2_time, R.id.h3_time, R.id.h4_time};
     private static final int[] H_ICON = {R.id.h0_icon, R.id.h1_icon, R.id.h2_icon, R.id.h3_icon, R.id.h4_icon};
     private static final int[] H_TEMP = {R.id.h0_temp, R.id.h1_temp, R.id.h2_temp, R.id.h3_temp, R.id.h4_temp};
-    private static final int[] H_POP = {R.id.h0_pop, R.id.h1_pop, R.id.h2_pop, R.id.h3_pop, R.id.h4_pop};
+
+    private static final int[] I_ROW = {R.id.wx_wind_row, R.id.wx_hum_row, R.id.wx_uv_row, R.id.wx_pollen_row};
+    private static final int[] I_ICON = {R.id.wx_wind_icon, R.id.wx_hum_icon, R.id.wx_uv_icon, R.id.wx_pollen_icon};
+    private static final int[] I_TEXT = {R.id.wx_wind, R.id.wx_hum, R.id.wx_uv, R.id.wx_pollen};
+    private static final int[] I_GAP = {R.id.wx_gap1, R.id.wx_gap2, R.id.wx_gap3};
 
     private static final int[] F_NAME = {R.id.f0_name, R.id.f1_name, R.id.f2_name, R.id.f3_name, R.id.f4_name};
     private static final int[] F_ICON = {R.id.f0_icon, R.id.f1_icon, R.id.f2_icon, R.id.f3_icon, R.id.f4_icon};
@@ -65,6 +67,7 @@ final class Pages {
             v.setImageViewBitmap(R.id.clock_img, ClockRenderer.render(c, t, now, 46));
             v.setViewVisibility(R.id.clock_img, View.VISIBLE);
             v.setViewVisibility(R.id.clock_native, View.GONE);
+            v.setContentDescription(R.id.clock_img, Fmt.hhmm(now));
         } else {
             v.setViewVisibility(R.id.clock_img, View.GONE);
             v.setViewVisibility(R.id.clock_native, View.VISIBLE);
@@ -124,6 +127,19 @@ final class Pages {
         return sun[0] > 0 && sun[1] > 0 && now >= sun[0] && now < sun[1];
     }
 
+    // ---------- Bouton de changement de profil ----------
+
+    static void profile(Context c, RemoteViews v, Theme t) {
+        boolean on = Profile.enabled(c);
+        v.setViewVisibility(R.id.profile, on ? View.VISIBLE : View.GONE);
+        if (!on) return;
+        v.setImageViewBitmap(R.id.profile, Profile.icon(c, t));
+        Intent open = new Intent(c, ProfileActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        v.setOnClickPendingIntent(R.id.profile, PendingIntent.getActivity(c, 23, open,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
     // ---------- Onglets ----------
 
     static void tabs(Context c, RemoteViews v, Theme t, int widgetId, int page) {
@@ -132,6 +148,7 @@ final class Pages {
             v.setInt(TABS[i], "setBackgroundResource", on ? R.drawable.tab_on : R.drawable.tab_off);
             v.setInt(TAB_ICONS[i], "setColorFilter", on ? t.accent : t.secondary);
             v.setViewVisibility(TAB_LABELS[i], on ? View.VISIBLE : View.GONE);
+            v.setContentDescription(TABS[i], TAB_NAMES[i]);
             Intent intent = new Intent(c, PulseWidget.class)
                     .setAction(PulseWidget.ACTION_PAGE)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
@@ -167,58 +184,59 @@ final class Pages {
 
     // ---------- Page Météo ----------
 
-    static void weather(RemoteViews v, WeatherData w, Theme t, long now) {
-        v.setTextColor(R.id.wx_feels, t.accent);
-        v.setTextColor(R.id.wx_minmax, t.secondary);
-        v.setTextColor(R.id.wx_wind, t.secondary);
-        v.setTextColor(R.id.wx_hum, t.secondary);
-        v.setInt(R.id.wx_icon, "setColorFilter", t.accent);
-        v.setInt(R.id.wx_wind_icon, "setColorFilter", t.secondary);
-        v.setInt(R.id.wx_hum_icon, "setColorFilter", t.secondary);
+    static void weather(Context c, RemoteViews v, WeatherData w, Theme t, long now) {
         for (int fx : FX) v.setViewVisibility(fx, View.GONE);
         v.setViewVisibility(R.id.wx_icon, View.VISIBLE);
+        v.setInt(R.id.wx_icon, "setColorFilter", t.accent);
+        v.setTextColor(R.id.wx_feels, t.accent);
+        v.setTextColor(R.id.wx_minmax, t.secondary);
+        v.setTextColor(R.id.wx_text, t.secondary);
 
         if (w == null || w.state != WeatherData.OK) {
             v.setTextViewText(R.id.wx_temp, "—");
             v.setTextViewText(R.id.wx_feels, "");
             v.setTextViewText(R.id.wx_minmax, "");
-            v.setTextViewText(R.id.wx_place, w == null ? "Lecture de la météo…" : w.problem());
-            v.setTextViewText(R.id.wx_wind, "");
-            v.setTextViewText(R.id.wx_hum, "");
-            v.setViewVisibility(R.id.wx_wind_icon, View.GONE);
-            v.setViewVisibility(R.id.wx_hum_icon, View.GONE);
+            v.setTextViewText(R.id.wx_place, "");
+            v.setTextViewText(R.id.wx_text, "");
+            // Le message prend toute la largeur, à la place des indicateurs : il n'est jamais coupé.
+            v.setViewVisibility(R.id.wx_strip, View.GONE);
+            v.setViewVisibility(R.id.wx_problem, View.VISIBLE);
+            v.setTextViewText(R.id.wx_problem, w == null ? "Lecture de la météo…" : w.problem());
             for (int i = 0; i < H_TIME.length; i++) hideHour(v, i);
             return;
         }
+        v.setViewVisibility(R.id.wx_problem, View.GONE);
+        v.setViewVisibility(R.id.wx_strip, View.VISIBLE);
 
+        WeatherData.Now n = w.at(now);
         boolean day = isDaylight(w, now);
-        v.setImageViewResource(R.id.wx_icon, icon(w.code, day));
+        v.setImageViewResource(R.id.wx_icon, icon(n.code, day));
         if (t.animations) {
-            int fx = fxFor(w.code, day);
+            int fx = fxFor(n.code, day);
             if (fx != 0) {
                 v.setViewVisibility(fx, View.VISIBLE);
                 v.setViewVisibility(R.id.wx_icon, View.INVISIBLE);
             }
         }
-        v.setTextViewText(R.id.wx_temp, Fmt.deg(w.temp));
-        v.setTextViewText(R.id.wx_feels, "Ressenti " + Fmt.deg(Double.isNaN(w.feels) ? w.temp : w.feels));
-        WeatherData.Day today = w.days.isEmpty() ? null : w.days.get(0);
+        v.setTextViewText(R.id.wx_temp, Fmt.deg(n.temp));
+        v.setTextViewText(R.id.wx_feels, "Ressenti " + Fmt.deg(n.feels));
+        WeatherData.Day today = w.day(now);
         v.setTextViewText(R.id.wx_minmax, today == null ? "" : "↓ " + Fmt.deg(today.min) + "  ↑ " + Fmt.deg(today.max));
+        v.setTextViewText(R.id.wx_place, w.place);
+        v.setTextViewText(R.id.wx_text, n.text == null ? "" : n.text);
 
-        SpannableStringBuilder place = new SpannableStringBuilder(w.place);
-        if (w.text != null && !w.text.isEmpty()) {
-            int start = place.length();
-            place.append(w.place.isEmpty() ? "" : " · ").append(w.text);
-            place.setSpan(new ForegroundColorSpan(t.secondary), start, place.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        // Ligne d'indicateurs : neutre, en couleur seulement pour alerter.
+        Indicators.Item[] items = {
+            Indicators.wind(w, n, now), Indicators.humidity(n), Indicators.uv(w, now),
+            Indicators.pollen(w, now, Indicators.tracked(c))
+        };
+        boolean before = false;
+        for (int i = 0; i < items.length; i++) {
+            // Un indicateur que la source ne fournit pas disparaît, avec son intervalle.
+            if (i > 0) v.setViewVisibility(I_GAP[i - 1], before && items[i] != null ? View.VISIBLE : View.GONE);
+            indicator(v, t, i, items[i]);
+            before |= items[i] != null;
         }
-        v.setTextViewText(R.id.wx_place, place);
-
-        boolean hasWind = !Double.isNaN(w.windSpeed);
-        v.setViewVisibility(R.id.wx_wind_icon, hasWind ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.wx_wind, hasWind ? Math.round(w.windSpeed) + " " + Fmt.speedUnit(w.windUnit) : "");
-        boolean hasHum = !Double.isNaN(w.humidity);
-        v.setViewVisibility(R.id.wx_hum_icon, hasHum ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.wx_hum, hasHum ? Math.round(w.humidity) + " %" : "");
 
         // 5 prochaines heures pleines.
         int col = 0;
@@ -228,18 +246,23 @@ final class Pages {
             v.setViewVisibility(H_TIME[col], View.VISIBLE);
             v.setViewVisibility(H_ICON[col], View.VISIBLE);
             v.setViewVisibility(H_TEMP[col], View.VISIBLE);
-            v.setViewVisibility(H_POP[col], View.VISIBLE);
             v.setTextViewText(H_TIME[col], Fmt.hourShort(h.t, w.tz));
             v.setTextColor(H_TIME[col], t.secondary);
             v.setImageViewResource(H_ICON[col], icon(h.code, h.day));
             v.setInt(H_ICON[col], "setColorFilter", t.accent);
             v.setTextViewText(H_TEMP[col], Fmt.deg(h.temp));
-            boolean rain = !Double.isNaN(h.pop) && h.pop >= 10;
-            v.setTextViewText(H_POP[col], rain ? Math.round(h.pop) + " %" : "");
-            v.setTextColor(H_POP[col], rain && h.pop >= 50 ? t.accent : t.secondary);
             col++;
         }
         for (; col < H_TIME.length; col++) hideHour(v, col);
+    }
+
+    private static void indicator(RemoteViews v, Theme t, int i, Indicators.Item item) {
+        v.setViewVisibility(I_ROW[i], item == null ? View.GONE : View.VISIBLE);
+        if (item == null) return;
+        int color = t.levelColor(item.level);
+        v.setTextViewText(I_TEXT[i], item.text);
+        v.setTextColor(I_TEXT[i], color);
+        v.setInt(I_ICON[i], "setColorFilter", color);
     }
 
     /** Animation correspondant au temps qu'il fait, ou 0. */
@@ -261,7 +284,6 @@ final class Pages {
         v.setViewVisibility(H_TIME[i], View.INVISIBLE);
         v.setViewVisibility(H_ICON[i], View.INVISIBLE);
         v.setViewVisibility(H_TEMP[i], View.INVISIBLE);
-        v.setViewVisibility(H_POP[i], View.INVISIBLE);
     }
 
     // ---------- Page Prévisions ----------
@@ -299,7 +321,7 @@ final class Pages {
             v.setTextColor(F_MIN[i], t.secondary);
             v.setTextViewText(F_MAX[i], Fmt.deg(d.max));
             v.setImageViewBitmap(F_BAR[i], Charts.rangeBar(c, d.min, d.max, lo, hi,
-                    isToday ? w.temp : Double.NaN, barDp, 6, t.accent));
+                    isToday ? w.at(now).temp : Double.NaN, barDp, 6, t.accent));
         }
     }
 

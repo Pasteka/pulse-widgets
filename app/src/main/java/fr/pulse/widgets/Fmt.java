@@ -65,6 +65,12 @@ final class Fmt {
         return h + " h " + (m < 10 ? "0" + m : String.valueOf(m));
     }
 
+    /** Âge des données : « 5 h », « 2 j ». */
+    static String age(long ms) {
+        long h = Math.max(1, ms / 3600_000L);
+        return h < 48 ? h + " h" : (h / 24) + " j";
+    }
+
     /** Autonomie compacte : « 4 h 30 » sous 10 h (à la demi-heure), sinon « 13 h ». */
     static String durationShort(long ms) {
         double h = ms / 3600_000.0;

@@ -29,7 +29,8 @@ public class PulseService extends Service {
     private static final String CHANNEL = "service";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable refresh = () -> Updater.requestAsync(this, null);
+    /** Processeur mesuré 4 s plus tard : juste après le déverrouillage, il tourne toujours fort. */
+    private final Runnable refresh = () -> Updater.requestAsync(this, 4000, null);
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -38,9 +39,9 @@ public class PulseService extends Service {
             if (action == null) return;
             switch (action) {
                 case Intent.ACTION_USER_PRESENT:
-                    // Petit délai : on laisse passer l'animation de déverrouillage avant de mesurer le CPU.
+                    // Petit délai : on laisse passer l'animation de déverrouillage.
                     handler.removeCallbacks(refresh);
-                    handler.postDelayed(refresh, 1200);
+                    handler.postDelayed(refresh, 400);
                     break;
                 case Intent.ACTION_SCREEN_OFF:
                     handler.removeCallbacks(refresh);

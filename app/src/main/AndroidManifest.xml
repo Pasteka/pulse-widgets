@@ -14,9 +14,11 @@
     <!-- Lire la météo déjà récupérée par Breezy Weather (accordée à la main, révocable) -->
     <uses-permission android:name="org.breezyweather.READ_PROVIDER" />
 
-    <!-- Seules applis que Pulse a besoin de « voir » : Breezy Weather et l'appli d'alarmes -->
+    <!-- Seules applis que Pulse a besoin de « voir » : Breezy Weather, l'appli d'alarmes
+         et le widget système des profils (bouton de changement de profil) -->
     <queries>
         <package android:name="org.breezyweather" />
+        <package android:name="com.android.multiuser" />
         <intent>
             <action android:name="android.intent.action.SHOW_ALARMS" />
         </intent>
@@ -43,6 +45,15 @@
             android:name=".SectionActivity"
             android:exported="false"
             android:parentActivityName=".MainActivity" />
+
+        <!-- Écran invisible qui ouvre la liste des profils via le widget système ; interne à Pulse -->
+        <activity
+            android:name=".ProfileActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Pulse.Invisible" />
 
         <service
             android:name=".PulseService"

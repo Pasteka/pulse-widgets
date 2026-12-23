@@ -26,8 +26,9 @@ final class WeatherData {
     String code;
     double temp = Double.NaN;
     double feels = Double.NaN;
+    /** Vent moyen et rafales, en km/h. */
     double windSpeed = Double.NaN;
-    String windUnit;
+    double gust = Double.NaN;
     double humidity = Double.NaN;
 
     final List<Hour> hours = new ArrayList<>();
@@ -38,6 +39,7 @@ final class WeatherData {
     /** Nom des sources choisies dans Breezy pour la pluie dans l'heure et les alertes (null : aucune). */
     String minutelySource;
     String alertSource;
+    String pollenSource;
 
     static final class Minute {
         long t;
@@ -58,8 +60,21 @@ final class WeatherData {
         long t;
         boolean day = true;
         String code;
+        String text;
         double temp = Double.NaN;
-        double pop = Double.NaN;
+        double feels = Double.NaN;
+        double wind = Double.NaN;
+        double gust = Double.NaN;
+        double humidity = Double.NaN;
+        double uv = Double.NaN;
+    }
+
+    static final class Pollen {
+        String id;
+        /** Grains par m³, si la source la donne. */
+        double amount = Double.NaN;
+        /** Voir Indicators.pollenLevel : -1 absent … 4 très élevé. */
+        int level = -1;
     }
 
     static final class Day {
@@ -68,6 +83,65 @@ final class WeatherData {
         double max = Double.NaN;
         double min = Double.NaN;
         double pop = Double.NaN;
+        double uv = Double.NaN;
+        final List<Pollen> pollens = new ArrayList<>();
+    }
+
+    /** Conditions à afficher maintenant. */
+    static final class Now {
+        String code;
+        String text;
+        double temp, feels, wind, gust, humidity;
+    }
+
+    /** Au-delà, les « conditions actuelles » de Breezy ne le sont plus : on prend la prévision de l'heure. */
+    private static final long CURRENT_MAX_AGE = 2 * 3600_000L;
+    /** Au-delà, on indique en plus l'âge des données. */
+    private static final long WARN_AGE = 4 * 3600_000L;
+
+    /**
+     * Conditions actuelles ou, si Breezy ne s'est pas mis à jour depuis un moment, prévision de l'heure
+     * en cours. L'âge des données remplace alors la description du ciel au bout de 4 h.
+     */
+    Now at(long now) {
+        Now n = new Now();
+        n.code = code;
+        n.text = text;
+        n.temp = temp;
+        n.feels = Double.isNaN(feels) ? temp : feels;
+        n.wind = windSpeed;
+        n.gust = gust;
+        n.humidity = humidity;
+        Hour h = hour(now);
+        long age = refreshTime > 0 ? now - refreshTime : 0;
+        if (h != null) {
+            if (age > CURRENT_MAX_AGE && !Double.isNaN(h.temp)) {
+                n.code = h.code;
+                n.text = h.text;
+                n.temp = h.temp;
+                n.feels = Double.isNaN(h.feels) ? h.temp : h.feels;
+                n.wind = h.wind;
+                n.gust = h.gust;
+                n.humidity = h.humidity;
+            } else if (Double.isNaN(n.gust)) {
+                n.gust = h.gust;
+            }
+        }
+        if (age > WARN_AGE) n.text = "Màj il y a " + Fmt.age(age);
+        return n;
+    }
+
+    /** Prévision de l'heure en cours, ou null. */
+    private Hour hour(long now) {
+        for (Hour h : hours) if (h.t <= now && now < h.t + 3600_000L) return h;
+        return null;
+    }
+
+    /** Prévision d'aujourd'hui, ou null. */
+    Day day(long now) {
+        long today = Sun.dayStart(now, tz);
+        for (Day d : days) if (Math.abs(d.t - today) < 3 * 3600_000L) return d;
+        return null;
     }
 
     String problem() {

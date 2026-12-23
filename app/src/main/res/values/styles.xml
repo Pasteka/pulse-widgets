@@ -5,6 +5,12 @@
         <item name="android:windowBackground">@android:color/black</item>
     </style>
 
+    <style name="Theme.Pulse.Invisible" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
     <!-- Widget System Pulse -->
     <style name="StatValue">
         <item name="android:layout_width">wrap_content</item>
@@ -13,6 +19,10 @@
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:textSize">19sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:shadowColor">#660A1030</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">6</item>
     </style>
 
     <style name="StatLabel">
@@ -21,6 +31,10 @@
         <item name="android:maxLines">1</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:textSize">13sp</item>
+        <item name="android:shadowColor">#660A1030</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">6</item>
     </style>
 
     <style name="StatBar" parent="@android:style/Widget.Material.ProgressBar.Horizontal">
@@ -50,6 +64,10 @@
         <item name="android:maxLines">1</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:textSize">13sp</item>
+        <item name="android:shadowColor">#660A1030</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">6</item>
     </style>
 
     <!-- Onglets du widget Pulse -->
@@ -80,6 +98,10 @@
         <item name="android:maxLines">1</item>
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:textSize">13sp</item>
+        <item name="android:shadowColor">#660A1030</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">6</item>
     </style>
 
     <style name="ColName" parent="ColTop">
@@ -104,6 +126,10 @@
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:shadowColor">#660A1030</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">6</item>
     </style>
 
     <style name="ColSub" parent="ColTop">
@@ -171,9 +197,23 @@
     </style>
 
     <style name="InlineIcon">
-        <item name="android:layout_width">13dp</item>
-        <item name="android:layout_height">13dp</item>
-        <item name="android:layout_marginEnd">3dp</item>
+        <item name="android:layout_width">14dp</item>
+        <item name="android:layout_height">14dp</item>
+        <item name="android:layout_marginEnd">4dp</item>
+    </style>
+
+    <!-- Ligne d'indicateurs de la page Météo -->
+    <style name="IndicatorRow">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="IndicatorGap">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_weight">1</item>
     </style>
 
     <!-- Lignes de la page Prévisions -->
@@ -186,6 +226,10 @@
 
     <style name="FcName" parent="ColName">
         <item name="android:layout_width">46dp</item>
+        <item name="android:shadowColor">#660A1030</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">6</item>
     </style>
 
     <style name="FcIcon">
@@ -218,6 +262,10 @@
     <style name="FcMax" parent="ColMain">
         <item name="android:layout_width">32dp</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:shadowColor">#660A1030</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">6</item>
     </style>
 
     <style name="CoreBars">

@@ -7,6 +7,7 @@ import android.util.Log;
 import android.widget.RemoteViews;
 
 import android.os.Bundle;
+import android.os.SystemClock;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -16,13 +17,17 @@ import java.util.concurrent.Executors;
 
 /**
  * Point central. Deux niveaux :
- *  - mise à jour complète : relit la météo chez Breezy et mesure le système, puis redessine ;
+ *  - mise à jour complète : relit la météo chez Breezy et la batterie, redessine, puis mesure le
+ *    processeur à part si une page Système est affichée ;
  *  - redessin : réutilise les dernières données en mémoire (changement de page, minute qui passe).
  * Une seule opération à la fois.
  */
 final class Updater {
     private static final String TAG = "Pulse";
     private static final ExecutorService EXEC = Executors.newSingleThreadExecutor();
+    /** Fil réservé à la mesure du processeur, qui dure environ une seconde. */
+    private static final ExecutorService CPU = Executors.newSingleThreadExecutor();
+    private static long lastCpuAt = -10_000;
 
     private static WeatherData lastWeather;
     private static SystemStats lastStats;
@@ -33,10 +38,73 @@ final class Updater {
 
     /** Mise à jour complète en arrière-plan ; done (facultatif) est appelé à la fin. */
     static void requestAsync(Context ctx, Runnable done) {
-        run(ctx, done, app -> {
-            refreshData(app);
-            drawAll(app);
+        requestAsync(ctx, 0, done);
+    }
+
+    /**
+     * Météo et batterie tout de suite, puis processeur après cpuDelayMs, seulement si une page Système
+     * est affichée. La mesure du processeur a son propre fil : elle ne bloque jamais les onglets.
+     */
+    static void requestAsync(Context ctx, long cpuDelayMs, Runnable done) {
+        final Context app = ctx.getApplicationContext();
+        EXEC.execute(() -> {
+            boolean cpu = false;
+            try {
+                refreshData(app);
+                drawAll(app);
+                cpu = systemVisible(app);
+            } catch (Throwable t) {
+                Log.e(TAG, "Mise à jour échouée", t);
+            }
+            if (cpu) measureCpu(app, cpuDelayMs, done);
+            else if (done != null) done.run();
         });
+    }
+
+    private static void measureCpu(Context app, long delayMs, Runnable done) {
+        CPU.execute(() -> {
+            CpuProbe.Result r = null;
+            CpuProbe.Cores k = null;
+            boolean fresh = false;
+            try {
+                // Plusieurs demandes rapprochées : une seule mesure suffit.
+                if (SystemClock.elapsedRealtime() - lastCpuAt > 2000) {
+                    if (delayMs > 0) SystemClock.sleep(delayMs);
+                    r = CpuProbe.measure(app, Prefs.cpuMethod(app));
+                    k = CpuProbe.cores();
+                    fresh = true;
+                    lastCpuAt = SystemClock.elapsedRealtime();
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "Mesure du processeur échouée", t);
+            }
+            final CpuProbe.Result result = r;
+            final CpuProbe.Cores cores = k;
+            final boolean apply = fresh;
+            run(app, done, c -> {
+                if (!apply || lastStats == null) return;
+                lastStats.setCpu(result, cores);
+                drawAll(c);
+            });
+        });
+    }
+
+    /** Vrai si une page Système est affichée quelque part. */
+    private static boolean systemVisible(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        if (m.getAppWidgetIds(new ComponentName(c, SystemWidget.class)).length > 0) return true;
+        for (int id : m.getAppWidgetIds(new ComponentName(c, PulseWidget.class))) {
+            if (Prefs.page(c, id) == Pages.SYSTEM) return true;
+        }
+        return false;
+    }
+
+    /** Batterie et mémoire (instantané), en gardant la dernière mesure du processeur. */
+    private static void refreshStats(Context c) {
+        SystemStats s = SystemStats.read(c, false);
+        s.keepCpu(lastStats);
+        History.record(c, s);
+        lastStats = s;
     }
 
     /** Redessine avec les données en mémoire (complète si rien n'est encore en mémoire). */
@@ -54,6 +122,8 @@ final class Updater {
             int[] ids = m.getAppWidgetIds(new ComponentName(app, PulseWidget.class));
             if (ids.length == 0) return;
             if (lastStats == null) refreshData(app);
+            // Page Système affichée : la batterie est relue chaque minute, le processeur non.
+            else if (systemVisible(app)) refreshStats(app);
             drawPulse(app, m, ids, Theme.load(app));
         });
     }
@@ -84,16 +154,8 @@ final class Updater {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int pulse = m.getAppWidgetIds(new ComponentName(c, PulseWidget.class)).length;
         int weather = m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class)).length;
-        int system = m.getAppWidgetIds(new ComponentName(c, SystemWidget.class)).length;
-
-        if (pulse + weather > 0) {
-            lastWeather = BreezyClient.read(c);
-            // Météo d'abord : c'est instantané, on l'affiche sans attendre la mesure du CPU.
-            if (lastStats != null) drawAll(c);
-        }
-        SystemStats s = SystemStats.read(c, pulse + system > 0);
-        History.record(c, s);
-        lastStats = s;
+        if (pulse + weather > 0) lastWeather = BreezyClient.read(c);
+        refreshStats(c);
     }
 
     private static void drawAll(Context c) {
@@ -101,7 +163,7 @@ final class Updater {
         Theme t = Theme.load(c);
         long now = System.currentTimeMillis();
         drawPulse(c, m, m.getAppWidgetIds(new ComponentName(c, PulseWidget.class)), t);
-        String base = t.fingerprint() + "|" + weatherFp() + "|" + (now / 3600_000L);
+        String base = t.fingerprint() + "|" + weatherFp(c) + "|" + (now / 3600_000L);
         for (int id : m.getAppWidgetIds(new ComponentName(c, WeatherWidget.class))) {
             push(m, id, base + "|" + sizeFp(m, id), () -> WeatherWidget.build(c, m, id, lastWeather, t, now));
         }
@@ -118,18 +180,19 @@ final class Updater {
         boolean drawnClock = imageClock && !ClockRenderer.isNative(t);
         // Ligne contextuelle : « dans 12 min » seulement si l'en-tête est redessiné chaque minute.
         Headline line = Headline.compute(c, lastWeather, now, imageClock);
-        String base = t.fingerprint() + "|" + weatherFp() + "|" + statsFp() + "|" + imageClock
+        String base = t.fingerprint() + "|" + weatherFp(c) + "|" + imageClock + "|" + Profile.fingerprint(c)
                 + "|" + (drawnClock ? now / 60_000L : now / 3600_000L) + "|" + Pages.nextAlarm(c)
                 + "|" + line.kind + line.text;
         for (int id : ids) {
-            String fp = base + "|" + Prefs.page(c, id) + "|" + sizeFp(m, id);
+            int page = Prefs.page(c, id);
+            String fp = base + "|" + page + "|" + sizeFp(m, id) + (page == Pages.SYSTEM ? "|" + statsFp() : "");
             push(m, id, fp, () -> PulseWidget.build(c, m, id, lastWeather, lastStats, t, now, imageClock, line));
         }
     }
 
-    private static String weatherFp() {
+    private static String weatherFp(Context c) {
         WeatherData w = lastWeather;
-        return w == null ? "-" : w.state + "/" + w.refreshTime + "/" + w.place;
+        return w == null ? "-" : w.state + "/" + w.refreshTime + "/" + w.place + "/" + Indicators.tracked(c);
     }
 
     private static String statsFp() {

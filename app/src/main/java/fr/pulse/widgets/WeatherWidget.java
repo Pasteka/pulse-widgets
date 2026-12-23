@@ -25,7 +25,7 @@ public class WeatherWidget extends AppWidgetProvider {
     static RemoteViews build(Context c, AppWidgetManager m, int id, WeatherData w, Theme t, long now) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_weather);
         Pages.background(v, t);
-        Pages.weather(v, w, t, now);
+        Pages.weather(c, v, w, t, now);
         Pages.days(c, v, w, t, now, Pages.widthDp(m, id));
         Pages.weatherClicks(c, v, w);
         return v;

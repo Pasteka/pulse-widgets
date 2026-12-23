@@ -23,6 +23,8 @@ final class Theme {
 
     static final int PRIMARY = 0xFFFFFFFF;
     static final int SUN = 0xFFF6D58E;
+    /** Échelle unique des alertes : jaune, orange, rouge, éclaircis pour rester lisibles sur le verre. */
+    private static final int[] LEVELS = {0, 0, 0xFFFFE45C, 0xFFFFB82B, 0xFFFF8A8A};
 
     final int accent;
     final int secondary;
@@ -38,7 +40,7 @@ final class Theme {
 
     private Theme(Context c, int accent, boolean accentAuto, int background, int clockStyle) {
         this.accent = accent;
-        this.secondary = blend(accent, 0xFFC0C8D6, 0.65f);
+        this.secondary = blend(accent, 0xFFEAEAEC, 0.65f);
         this.background = background;
         this.clockStyle = clockStyle;
         this.minutesAccent = Prefs.getBool(c, "clock_minutes_accent", true);
@@ -46,6 +48,11 @@ final class Theme {
         this.ramInGb = Prefs.getBool(c, "ram_gb", false);
         this.coreBars = Prefs.getBool(c, "cpu_cores", false);
         this.accentAuto = accentAuto;
+    }
+
+    /** Couleur d'un niveau d'alerte ; neutre sous le jaune. */
+    int levelColor(int level) {
+        return level < 2 ? secondary : LEVELS[Math.min(4, level)];
     }
 
     static Theme load(Context c) {

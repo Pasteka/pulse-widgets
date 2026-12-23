@@ -13,6 +13,9 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.TimeZone;
 import java.util.zip.GZIPInputStream;
 
@@ -80,6 +83,8 @@ final class BreezyClient {
                     .appendQueryParameter("withNormals", "false")
                     // Intensités de pluie en mm/h quel que soit le réglage d'unité de Breezy.
                     .appendQueryParameter("precipitationUnit", "mm")
+                    // Vent en km/h : les seuils d'alerte de Pulse sont dans cette unité.
+                    .appendQueryParameter("speedUnit", "kph")
                     .build();
             try (Cursor cur = cr.query(weather, null, "id=" + id, null, null)) {
                 if (cur == null || !cur.moveToFirst()) {
@@ -122,14 +127,14 @@ final class BreezyClient {
             w.feels = unit(current, "temperature", "sourceFeelsLike");
             if (Double.isNaN(w.feels)) w.feels = unit(current, "temperature", "computedApparent");
             w.windSpeed = unit(current, "wind", "speed");
-            w.windUnit = unitName(current, "wind", "speed");
+            w.gust = unit(current, "wind", "gusts");
             w.humidity = unit(current, "relativeHumidity");
         }
 
         long now = System.currentTimeMillis();
         JSONArray hourly = json.optJSONArray("hourly");
         if (hourly != null) {
-            for (int i = 0; i < hourly.length() && w.hours.size() < 13; i++) {
+            for (int i = 0; i < hourly.length() && w.hours.size() < 48; i++) {
                 JSONObject o = hourly.optJSONObject(i);
                 if (o == null) continue;
                 long t = o.optLong("date", 0);
@@ -138,8 +143,14 @@ final class BreezyClient {
                 h.t = t;
                 h.day = o.optBoolean("isDaylight", true);
                 h.code = optStr(o, "weatherCode");
+                h.text = optStr(o, "weatherText");
                 h.temp = unit(o, "temperature", "temperature");
-                h.pop = unit(o, "precipitationProbability", "total");
+                h.feels = unit(o, "temperature", "sourceFeelsLike");
+                if (Double.isNaN(h.feels)) h.feels = unit(o, "temperature", "computedApparent");
+                h.wind = unit(o, "wind", "speed");
+                h.gust = unit(o, "wind", "gusts");
+                h.humidity = unit(o, "relativeHumidity");
+                h.uv = unit(o, "uV");
                 w.hours.add(h);
             }
         }
@@ -181,6 +192,14 @@ final class BreezyClient {
         if (sources != null) {
             w.minutelySource = optStr(sources.optJSONObject("minutely"), "text");
             w.alertSource = optStr(sources.optJSONObject("alert"), "text");
+            w.pollenSource = optStr(sources.optJSONObject("pollen"), "text");
+        }
+
+        // Libellés des niveaux de pollen, du plus bas au plus haut.
+        List<String> pollenLabels = new ArrayList<>();
+        JSONArray levels = json.optJSONArray("pollenLevels");
+        if (levels != null) {
+            for (int i = 0; i < levels.length(); i++) pollenLabels.add(optStr(levels.optJSONObject(i), "name"));
         }
 
         long today = Sun.dayStart(now, w.tz);
@@ -197,6 +216,18 @@ final class BreezyClient {
                 d.max = unit(o, "day", "temperature", "temperature");
                 d.min = unit(o, "night", "temperature", "temperature");
                 d.pop = unit(o, "day", "precipitationProbability", "total");
+                d.uv = unit(o, "uV");
+                JSONObject pollen = o.optJSONObject("pollen");
+                if (pollen != null) {
+                    for (Iterator<String> it = pollen.keys(); it.hasNext(); ) {
+                        WeatherData.Pollen p = new WeatherData.Pollen();
+                        p.id = it.next();
+                        p.amount = unit(pollen, p.id, "concentration");
+                        p.level = Indicators.pollenLevel(p.id, p.amount,
+                                optStr(walk(pollen, p.id, "concentration"), "description"), pollenLabels);
+                        d.pollens.add(p);
+                    }
+                }
                 w.days.add(d);
             }
         }
@@ -250,10 +281,6 @@ final class BreezyClient {
     private static double unit(JSONObject o, String... path) {
         JSONObject u = walk(o, path);
         return u == null ? Double.NaN : u.optDouble("value", Double.NaN);
-    }
-
-    private static String unitName(JSONObject o, String... path) {
-        return optStr(walk(o, path), "unit");
     }
 
     private static JSONObject walk(JSONObject o, String... path) {

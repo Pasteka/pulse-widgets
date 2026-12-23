@@ -2,7 +2,7 @@
 
 Widgets d'écran d'accueil pour Android (pensés pour GrapheneOS et Niagara Launcher) :
 
-- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, puis une ligne contextuelle : vigilance météo, sinon pluie dans l'heure, sinon lever ou coucher du soleil) et, en dessous, une page au choix par onglets en icônes : **Météo** (actuelle, min/max, vent, humidité, 5 prochaines heures), **Prévisions** (5 jours, jauges min/max), **Système** (batterie, autonomie, CPU, RAM, état thermique).
+- **Pulse** : en-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, puis une ligne contextuelle : vigilance météo, sinon pluie dans l'heure, sinon lever ou coucher du soleil) et, en dessous, une page au choix par onglets en icônes : **Météo** (actuelle, min/max, indicateurs vent, humidité, UV et pollen, 5 prochaines heures), **Prévisions** (5 jours, jauges min/max), **Système** (batterie, autonomie, CPU, RAM, état thermique). À droite des onglets, un bouton ouvre la liste des profils Android.
 - **Météo** et **System Pulse** : les mêmes pages en widgets séparés.
 
 La météo vient de **Breezy Weather**, déjà installé sur le téléphone. Le système : batterie (niveau, état, puissance, autonomie estimée, courbe sur 24 h), processeur, mémoire, température.
@@ -16,7 +16,10 @@ Réglages façon menu Android : effet du fond (liquid glass par défaut, verre c
 | Internet | **Aucun** : la permission n'est pas déclarée, l'appli ne peut rien envoyer. |
 | Localisation, capteurs, fichiers, contacts | Aucun |
 | Données de Breezy Weather | Lecture seule, à autoriser à la main, révocable |
+| Widget système des profils (« Multiuser ») | Affiché en coulisse pour le bouton de changement de profil ; autorisé une fois à la main |
 | Service résident + démarrage | Rafraîchir les widgets au déverrouillage |
+
+Couleurs des indicateurs : neutres, puis jaune, orange, rouge. Rafales 60 / 80 / 100 km/h (dès 50 pendant une vigilance vent), UV 3 / 6 / 8, pollen modéré / élevé / très élevé parmi les pollens cochés.
 
 Aucune bibliothèque externe : uniquement les API d'Android.
 

@@ -19,7 +19,9 @@ public class MainActivity extends Activity {
                 () -> open(SectionActivity.APPEARANCE));
         ui.navRow(card, R.drawable.ic_clock, "Horloge", "Style des chiffres, minutes en couleur",
                 () -> open(SectionActivity.CLOCK));
-        ui.navRow(card, R.drawable.ic_wx_cloudy, "Météo", "Accès à Breezy Weather",
+        ui.navRow(card, R.drawable.ic_user, "Profil", "Bouton pour changer de profil",
+                () -> open(SectionActivity.PROFILE));
+        ui.navRow(card, R.drawable.ic_wx_cloudy, "Météo", "Breezy Weather, pollens, vigilances",
                 () -> open(SectionActivity.WEATHER));
         ui.navRow(card, R.drawable.ic_activity, "Système", "Processeur, mémoire, batterie",
                 () -> open(SectionActivity.SYSTEM));

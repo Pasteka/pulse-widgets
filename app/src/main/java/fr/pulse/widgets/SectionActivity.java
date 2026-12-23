@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -18,6 +19,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -27,12 +29,14 @@ public class SectionActivity extends Activity {
     static final String EXTRA = "section";
     static final String APPEARANCE = "appearance";
     static final String CLOCK = "clock";
+    static final String PROFILE = "profile";
     static final String WEATHER = "weather";
     static final String SYSTEM = "system";
     static final String UPDATES = "updates";
     static final String ABOUT = "about";
 
     private static final int REQ_BREEZY = 7;
+    private static final int REQ_IMAGE = 8;
     private static final String[] CPU_METHODS = {Prefs.CPU_AUTO, Prefs.CPU_IDLE, Prefs.CPU_FREQ, Prefs.CPU_HEADROOM};
     private static final String[] CPU_NAMES = {
         "Automatique (la première source lisible)", "Veille des cœurs", "Fréquences", "API Android 16"
@@ -48,6 +52,8 @@ public class SectionActivity extends Activity {
     private ImageView previewClock;
     private LinearLayout swatches;
     private Switch accentAuto;
+    private ImageView profileIcon;
+    private View profileClear;
     private TextView breezyStatus;
     private View breezyButton;
     private TextView cpuResult;
@@ -63,6 +69,9 @@ public class SectionActivity extends Activity {
         switch (section) {
             case CLOCK:
                 buildClock();
+                break;
+            case PROFILE:
+                buildProfile();
                 break;
             case WEATHER:
                 buildWeather();
@@ -164,6 +173,69 @@ public class SectionActivity extends Activity {
                 + "S'il affiche une police ordinaire, c'est qu'Android refuse la police dans les widgets.", true);
     }
 
+    // ---------- Profil ----------
+
+    private void buildProfile() {
+        LinearLayout box = ui.screen("Profil", "Passer d'un profil Android à l'autre", true);
+        LinearLayout card = ui.card(box);
+        ui.switchRow(card, "Bouton dans le widget Pulse", "À droite des onglets ; ouvre la liste des profils",
+                Profile.enabled(this), (b, on) -> setBool("profile_button", on));
+
+        ui.caption(box, "Image du bouton");
+        LinearLayout img = ui.card(box);
+        profileIcon = new ImageView(this);
+        profileIcon.setScaleType(ImageView.ScaleType.CENTER);
+        profileIcon.setPadding(0, ui.px(16), 0, ui.px(16));
+        ui.custom(img, profileIcon);
+        ui.button(img, "Utiliser la photo de ce profil", v -> {
+            Profile.clearCustom(this);
+            startActivity(new Intent(this, ProfileActivity.class).putExtra(ProfileActivity.EXTRA_SETUP, true));
+        });
+        ui.button(img, "Choisir une image…", v -> pickImage());
+        profileClear = ui.button(img, "Retirer l'image choisie", v -> {
+            Profile.clearCustom(this);
+            refresh();
+            Updater.redrawAsync(this, null);
+        });
+
+        ui.caption(box, "Comment ça marche");
+        ui.info(ui.card(box), "Changer de profil est réservé au système : Pulse n'en a pas le droit. Il appuie pour "
+                + "vous sur le bouton du widget « Multiuser » d'Android, qui ouvre la liste des profils. Au premier "
+                + "usage, Android demande une fois d'autoriser Pulse à afficher ce widget. Le code du profil reste "
+                + "demandé.", true);
+    }
+
+    private void pickImage() {
+        try {
+            startActivityForResult(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), REQ_IMAGE);
+        } catch (Exception e) {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQ_IMAGE);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        if (req != REQ_IMAGE || result != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        io.execute(() -> {
+            boolean ok;
+            try {
+                Profile.saveCustom(this, uri);
+                ok = true;
+            } catch (Exception e) {
+                ok = false;
+            }
+            final boolean done = ok;
+            main.post(() -> {
+                if (!done) Toast.makeText(this, "Image illisible", Toast.LENGTH_LONG).show();
+                refresh();
+                Updater.redrawAsync(this, null);
+            });
+        });
+    }
+
     // ---------- Météo ----------
 
     private void buildWeather() {
@@ -174,6 +246,21 @@ public class SectionActivity extends Activity {
                 v -> requestPermissions(new String[] {BreezyClient.PERMISSION}, REQ_BREEZY));
         ui.button(card, "Permissions de Pulse", v -> startActivity(new Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))));
+
+        ui.caption(box, "Mes pollens");
+        LinearLayout pollens = ui.card(box);
+        ui.info(pollens, "Le widget affiche le plus fort des pollens cochés : neutre s'il est faible, jaune modéré, "
+                + "orange élevé, rouge très élevé.", true);
+        for (int i = 0; i < Indicators.POLLEN_IDS.length; i++) {
+            final String key = "pollen_" + Indicators.POLLEN_IDS[i];
+            ui.switchRow(pollens, Indicators.POLLEN_NAMES[i], Indicators.POLLEN_SEASONS[i],
+                    Indicators.tracked(this, i), (b, on) -> setBool(key, on));
+        }
+
+        ui.caption(box, "Vent et UV");
+        ui.info(ui.card(box), "Vent : les rafales s'affichent en jaune dès 60 km/h, orange dès 80, rouge dès 100. Pendant "
+                + "une vigilance vent, sa couleur s'applique dès 50 km/h.\nUV : maximum restant de la journée, jaune "
+                + "dès 3, orange dès 6, rouge dès 8.", true);
 
         ui.caption(box, "Ligne de l'en-tête");
         LinearLayout line = ui.card(box);
@@ -252,6 +339,7 @@ public class SectionActivity extends Activity {
                 + "• Ni localisation, ni capteurs, ni fichiers, ni contacts, ni agenda.\n"
                 + "• Lecture seule de la météo de Breezy Weather (révocable).\n"
                 + "• Un service résident pour la mise à jour au déverrouillage.\n"
+                + "• Affichage du widget système des profils, si vous utilisez le bouton de profil.\n"
                 + "Tout reste sur le téléphone.", false);
         ui.caption(box, "Licences");
         ui.info(ui.card(box), "Police de l'horloge : Google Sans Flex, sous licence SIL Open Font License 1.1 "
@@ -321,6 +409,10 @@ public class SectionActivity extends Activity {
                 swatches.getChildAt(i).setAlpha(t.accentAuto ? 0.35f : 1f);
             }
         }
+        if (profileIcon != null) {
+            profileIcon.setImageBitmap(Profile.icon(this, t));
+            profileClear.setVisibility(Profile.hasCustom(this) ? View.VISIBLE : View.GONE);
+        }
         if (breezyStatus != null) {
             breezyButton.setVisibility(BreezyClient.installed(this) && !BreezyClient.permitted(this)
                     ? View.VISIBLE : View.GONE);
@@ -335,7 +427,9 @@ public class SectionActivity extends Activity {
                                     ? "non fournie par la source choisie dans Breezy" : w.minutelySource)
                             + "\nVigilances : " + (w.alertSource == null
                                     ? "non fournies par la source choisie dans Breezy" : w.alertSource
-                                    + " · " + w.alerts.size() + " en cours ou à venir");
+                                    + " · " + w.alerts.size() + " en cours ou à venir")
+                            + "\nPollens : " + (w.pollenSource == null
+                                    ? "aucune source. Dans Breezy, choisissez Atmo France pour le pollen" : w.pollenSource);
                 } else {
                     msg = w.problem();
                 }

@@ -18,8 +18,6 @@ final class Headline {
     static final int DEFAULT_LEVEL = 3;
 
     private static final String[] COLOR_WORDS = {"", "verte", "jaune", "orange", "rouge"};
-    /** Couleurs lisibles sur le verre sombre (le rouge officiel l'est mal). */
-    private static final int[] LEVEL_COLORS = {0, 0xFF9FE1A0, 0xFFFFE45C, 0xFFFFB82B, 0xFFFF7A7A};
 
     /** Au-delà, les prévisions minute par minute sont trop vieilles pour être affichées. */
     private static final long MINUTELY_MAX_AGE = 45 * 60_000L;
@@ -56,7 +54,7 @@ final class Headline {
     }
 
     int color(Theme t) {
-        if (kind == ALERT) return LEVEL_COLORS[Math.max(0, Math.min(4, level))];
+        if (kind == ALERT) return t.levelColor(level);
         if (kind == RAIN) return t.accent;
         return t.secondary;
     }
@@ -79,13 +77,25 @@ final class Headline {
             if (best == null || better(a, best, now)) best = a;
         }
         if (best == null) return null;
-        String text = "Vigilance " + COLOR_WORDS[best.level];
-        if (best.start > now) {
-            text += " dès " + Fmt.hhmm(best.start, w.tz);
-        } else if (!isBulletin(best) && best.headline != null && !best.headline.isEmpty()) {
-            text += " · " + best.headline;
-        }
+        String text = label(best);
+        if (best.start > now) text += " dès " + Fmt.hourShort(best.start, w.tz);
         return new Headline(ALERT, text, best.level);
+    }
+
+    /** « Vent orange », « Orages rouges » : court, pour tenir à côté de l'horloge même à 14:08. */
+    static String label(WeatherData.Alert a) {
+        String color = COLOR_WORDS[Math.max(0, Math.min(4, a.level))];
+        if (isBulletin(a)) return "Vigilance " + color;
+        String what = a.headline.trim();
+        // « Pluie-inondation », « Neige-verglas », « Vagues-submersion » : le premier mot suffit.
+        int dash = what.indexOf('-');
+        if (dash > 2) what = what.substring(0, dash).trim();
+        if (what.toLowerCase().startsWith("vent")) what = "Vent";
+        if (what.length() > 14) return "Vigilance " + color;
+        boolean plural = what.endsWith("s") && !what.contains(" ");
+        if (a.level == 4) return what + (plural ? " rouges" : " rouge");
+        if (a.level == 2) return what + (plural ? " jaunes" : " jaune");
+        return what + " " + color;
     }
 
     /** La plus grave d'abord ; à égalité, un phénomène précis plutôt que le bulletin général, puis la plus proche. */
@@ -104,7 +114,8 @@ final class Headline {
     static Headline rain(WeatherData w, long now, boolean live) {
         if (w.minutes.isEmpty()) return null;
         if (w.refreshTime > 0 && now - w.refreshTime > MINUTELY_MAX_AGE) return null;
-        String word = !Double.isNaN(w.temp) && w.temp <= 1 ? "Précip." : "Pluie";
+        double temp = w.at(now).temp;
+        String word = !Double.isNaN(temp) && temp <= 1 ? "Précip." : "Pluie";
 
         int cur = -1;
         for (int i = 0; i < w.minutes.size(); i++) {

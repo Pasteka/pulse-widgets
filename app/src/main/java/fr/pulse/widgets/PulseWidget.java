@@ -38,10 +38,10 @@ public class PulseWidget extends AppWidgetProvider {
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Prefs.setPage(c, id, page);
             PendingResult r = goAsync();
             // Changement de page immédiat avec les données en mémoire ;
-            // sur « Système », une mesure fraîche suit dans la seconde.
+            // sur « Système », une mesure fraîche suit, sans bloquer les onglets.
             if (page == Pages.SYSTEM) {
                 Updater.redrawAsync(c, null);
-                Updater.requestAsync(c, r::finish);
+                Updater.requestAsync(c, 500, r::finish);
             } else {
                 Updater.redrawAsync(c, r::finish);
             }
@@ -55,14 +55,25 @@ public class PulseWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_pulse);
         Pages.background(v, t);
         Pages.header(c, v, t, w, now, imageClock, line);
-        Pages.tabs(c, v, t, id, Prefs.page(c, id));
+        int page = Prefs.page(c, id);
+        Pages.tabs(c, v, t, id, page);
+        Pages.profile(c, v, t);
         if (w != null && w.state == WeatherData.OK) {
             // L'onglet Météo prend l'icône du temps qu'il fait.
-            v.setImageViewResource(R.id.tab0_icon, Pages.icon(w.code, Pages.isDaylight(w, now)));
+            v.setImageViewResource(R.id.tab0_icon, Pages.icon(w.at(now).code, Pages.isDaylight(w, now)));
         }
-        Pages.weather(v, w, t, now);
-        Pages.days(c, v, w, t, now, Pages.widthDp(m, id));
-        Pages.system(c, v, s, t);
+        // Seule la page affichée est remplie : les deux autres sont masquées.
+        switch (page) {
+            case Pages.DAYS:
+                Pages.days(c, v, w, t, now, Pages.widthDp(m, id));
+                break;
+            case Pages.SYSTEM:
+                Pages.system(c, v, s, t);
+                break;
+            default:
+                Pages.weather(c, v, w, t, now);
+                break;
+        }
         Pages.weatherClicks(c, v, w);
         Pages.systemClick(c, v);
         return v;
