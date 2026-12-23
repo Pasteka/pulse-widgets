@@ -15,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.util.SizeF;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -23,6 +24,8 @@ import android.widget.ImageView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Ouvre la liste des profils d'Android. Écran invisible, ouvert une fraction de seconde.
@@ -31,7 +34,8 @@ import java.util.ArrayList;
  * Il affiche ici, sans le montrer, le widget système « Multiuser » d'Android et appuie sur son bouton
  * « Changer d'utilisateur ». Android demande une fois l'autorisation d'afficher ce widget.
  * Au passage, Pulse garde une petite copie de la photo de profil que ce widget contient.
- * Si le widget manque ou a changé, on ouvre l'écran « Utilisateurs » des Paramètres.
+ * Si le bouton reste introuvable, on montre ce widget au milieu de l'écran, pour un appui à la main.
+ * L'écran « Utilisateurs » des Paramètres ne sert que si le widget n'existe pas.
  */
 public class ProfileActivity extends Activity {
     /** Extra : autoriser le widget et lire la photo, sans ouvrir la liste des profils. */
@@ -46,7 +50,7 @@ public class ProfileActivity extends Activity {
     private static final int W_DP = 320, H_DP = 200;
     private static final long STEP = 40;
     /** Attente maximale du bouton, puis de la photo. */
-    private static final long BUTTON_TIMEOUT = 3000;
+    private static final long BUTTON_TIMEOUT = 2500;
     private static final long PHOTO_TIMEOUT = 1500;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -55,6 +59,9 @@ public class ProfileActivity extends Activity {
     private AppWidgetHostView view;
     private boolean listening;
     private boolean setup;
+    /** Le widget système est montré à l'écran, faute d'avoir pu appuyer dessus. */
+    private boolean revealed;
+    private FrameLayout root;
     private int pendingId = AppWidgetManager.INVALID_APPWIDGET_ID;
 
     @Override
@@ -147,8 +154,9 @@ public class ProfileActivity extends Activity {
             listening = true;
             view = host.createView(this, id, info);
             float d = getResources().getDisplayMetrics().density;
-            FrameLayout root = new FrameLayout(this);
-            root.addView(view, new FrameLayout.LayoutParams(Math.round(W_DP * d), Math.round(H_DP * d)));
+            root = new FrameLayout(this);
+            root.addView(view, new FrameLayout.LayoutParams(Math.round(W_DP * d), Math.round(H_DP * d),
+                    Gravity.CENTER));
             setContentView(root);
         } catch (Exception e) {
             Log.e(TAG, "Widget des profils", e);
@@ -156,67 +164,59 @@ public class ProfileActivity extends Activity {
             return;
         }
         if (setup) waitPhoto(PHOTO_TIMEOUT * 2);
-        else waitButton(switchLabel(), BUTTON_TIMEOUT);
+        else waitButton(switchLabels(), BUTTON_TIMEOUT);
     }
 
-    private void waitButton(String label, long left) {
-        // On cherche dans le contenu : le cadre du widget porte lui-même le nom du widget.
-        View button = label == null ? null : find(view.getChildAt(0), label);
+    private void waitButton(Set<String> labels, long left) {
+        View button = ProfileButton.find(view, labels);
         if (button != null && button.performClick()) {
             // La liste des profils s'ouvre par-dessus ; cet écran ne doit plus rien intercepter.
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                     | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             waitPhoto(PHOTO_TIMEOUT);
-        } else if (label == null || left <= 0) {
-            fallback("Bouton de changement de profil introuvable");
+        } else if (left <= 0) {
+            reveal();
         } else {
-            handler.postDelayed(() -> waitButton(label, left - STEP), STEP);
+            handler.postDelayed(() -> waitButton(labels, left - STEP), STEP);
         }
     }
 
-    /** Libellé exact du bouton, lu dans l'appli système : on n'appuie jamais sur un autre bouton. */
-    private String switchLabel() {
+    /** Libellés exacts du bouton, lus dans l'appli système : on n'appuie jamais sur un autre bouton. */
+    private Set<String> switchLabels() {
+        Set<String> out = new HashSet<>();
         try {
             Resources r = getPackageManager().getResourcesForApplication(PKG);
             for (String name : new String[] {"switch_user_button_content_description", "switch_user_button_title"}) {
                 int id = r.getIdentifier(name, "string", PKG);
                 if (id == 0) id = r.getIdentifier(name, "string", PKG + ".widget");
-                if (id != 0) return r.getString(id);
+                if (id != 0) out.add(r.getString(id));
             }
         } catch (Exception e) {
             Log.w(TAG, "Libellé du bouton de profil", e);
         }
-        return null;
+        if (out.isEmpty()) {
+            // Noms de ressources absents de l'appli compilée : textes connus, en français et en anglais.
+            out.add("Changer d'utilisateur");
+            out.add("Switch user");
+        }
+        return out;
     }
 
-    private static View find(View v, String label) {
-        if (v == null || v.getVisibility() != View.VISIBLE) return null;
-        CharSequence d = v.getContentDescription();
-        if (d != null && label.contentEquals(d)) {
-            View c = clickable(v);
-            if (c != null) return c;
-        }
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View f = find(g.getChildAt(i), label);
-                if (f != null) return f;
-            }
-        }
-        return null;
+    /** Secours : le widget système, au milieu de l'écran. Toucher à côté le referme. */
+    private void reveal() {
+        Log.w(TAG, "Bouton de changement de profil introuvable");
+        revealed = true;
+        root.setOnClickListener(v -> finish());
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        getWindow().setDimAmount(0.5f);
+        getWindow().getDecorView().setAlpha(1f);
     }
 
-    /** La vue qui porte le libellé, ou son premier descendant cliquable. */
-    private static View clickable(View v) {
-        if (v.hasOnClickListeners()) return v;
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                View f = clickable(g.getChildAt(i));
-                if (f != null) return f;
-            }
-        }
-        return null;
+    @Override
+    public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        // La liste des profils vient de s'ouvrir par-dessus le widget montré : il n'a plus rien à faire là.
+        if (revealed && !focus) finish();
     }
 
     // ---------- Photo du profil ----------

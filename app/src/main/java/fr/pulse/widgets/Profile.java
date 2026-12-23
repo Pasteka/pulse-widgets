@@ -102,7 +102,7 @@ final class Profile {
         return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
     }
 
-    /** Bouton de 34 dp : photo ronde et pastille aux deux flèches ; sans photo, les flèches seules. */
+    /** Bouton de 34 dp : photo ronde ; sans photo, deux flèches dans un cercle. */
     static Bitmap icon(Context c, Theme t) {
         float d = c.getResources().getDisplayMetrics().density;
         float dia = 34 * d;
@@ -112,12 +112,13 @@ final class Profile {
         Canvas cv = new Canvas(out);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         Bitmap photo = photo(c);
-        // Sans pastille, le cercle est calé à droite, sur l'alignement du reste du widget.
-        float cx = photo == null ? size - r : r;
+        // Le cercle est calé à droite, sur l'alignement du reste du widget.
+        float cx = size - r;
         if (photo != null) {
             BitmapShader sh = new BitmapShader(photo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             Matrix m = new Matrix();
             m.setScale(dia / photo.getWidth(), dia / photo.getHeight());
+            m.postTranslate(cx - r, 0);
             sh.setLocalMatrix(m);
             p.setShader(sh);
             cv.drawCircle(cx, r, r, p);
@@ -130,15 +131,7 @@ final class Profile {
         p.setStrokeWidth(photo == null ? d : 1.2f * d);
         p.setColor(photo == null ? 0x47FFFFFF : 0xA6FFFFFF);
         cv.drawCircle(cx, r, r - 0.6f * d, p);
-        if (photo == null) {
-            arrows(cv, cx, r, 18 * d, t.accent, 1.8f);
-        } else {
-            float b = r + r * 0.74f;
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(t.accent);
-            cv.drawCircle(b, b, 7 * d, p);
-            arrows(cv, b, b, 10 * d, 0xFF10214F, 3f);
-        }
+        if (photo == null) arrows(cv, cx, r, 18 * d, t.accent, 1.8f);
         return out;
     }
 
