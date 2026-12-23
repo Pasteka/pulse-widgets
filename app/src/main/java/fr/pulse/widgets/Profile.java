@@ -25,7 +25,7 @@ import java.io.IOException;
 final class Profile {
     private static final String AUTO = "profile_auto.png";
     private static final String CUSTOM = "profile_custom.png";
-    private static final int SIZE = 160;
+    private static final int SIZE = 288;
 
     private Profile() {}
 
@@ -107,8 +107,11 @@ final class Profile {
         return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
     }
 
+    /** Opacités des anneaux de lueur, du bord vers l'intérieur (comme tools/backgrounds.py). */
+    private static final int[] GLOW = {0x16, 0x11, 0x0D, 0x09, 0x06, 0x04, 0x02};
+
     /** Bouton rond : la photo ; sans photo, deux flèches dans un cercle. */
-    static Bitmap icon(Context c, Theme t, int sizeDp) {
+    static Bitmap icon(Context c, Theme t, float sizeDp) {
         float d = c.getResources().getDisplayMetrics().density;
         int size = Math.round(sizeDp * d);
         float r = size / 2f;
@@ -122,16 +125,23 @@ final class Profile {
             m.setScale(size / (float) photo.getWidth(), size / (float) photo.getHeight());
             sh.setLocalMatrix(m);
             p.setShader(sh);
-            cv.drawCircle(r, r, r, p);
+            cv.drawCircle(r, r, r - d, p);
             p.setShader(null);
         } else {
             p.setColor(0x1AFFFFFF);
             cv.drawCircle(r, r, r, p);
         }
+        // Même contour que les cartes « liquid glass » : une arête claire posée sur le fond d'écran, à côté
+        // de la photo et non dessus, puis une lueur en anneaux qui s'estompe vers l'intérieur.
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(photo == null ? d : 1.2f * d);
-        p.setColor(photo == null ? 0x47FFFFFF : 0xA6FFFFFF);
-        cv.drawCircle(r, r, r - 0.6f * d, p);
+        p.setStrokeWidth(d);
+        p.setColor(0x73FFFFFF);
+        cv.drawCircle(r, r, r - 0.5f * d, p);
+        p.setStrokeWidth(0.6f * d);
+        for (int i = 0; i < GLOW.length; i++) {
+            p.setColor(GLOW[i] << 24 | 0xFFFFFF);
+            cv.drawCircle(r, r, r - (1.3f + 0.6f * i) * d, p);
+        }
         if (photo == null) arrows(cv, r, r, size / 2f, t.accent, 1.8f);
         return out;
     }

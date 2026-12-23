@@ -16,12 +16,13 @@ final class UnderClock {
     }
 
     /**
-     * clock : largeur de l'heure en pixels (0 : inconnue) ; d : pixels par dp.
+     * clock : largeur de l'heure en pixels (0 : inconnue) ; d : pixels par dp ; icon : taille du réveil en dp.
      * Date complète si elle tient, sinon sans le mois (« mer. 23 ») ; en dernier recours la ligne déborde.
      */
-    static UnderClock fit(float clock, float d, String full, String brief, String alarm, Measure bold, Measure plain) {
-        // Marge de 1 dp à gauche, 6 dp entre les deux, icône de 15 dp et ses 4 dp.
-        float rest = 2 * d + (alarm == null ? 0 : (6 + 19) * d + plain.of(alarm));
+    static UnderClock fit(float clock, float d, float icon, String full, String brief, String alarm,
+                          Measure bold, Measure plain) {
+        // Marge de 1 dp à gauche, 6 dp entre les deux, icône et ses 4 dp.
+        float rest = 2 * d + (alarm == null ? 0 : (6 + icon + 4) * d + plain.of(alarm));
         float all = bold.of(full) + rest;
         if (clock <= 0 || all <= clock) return new UnderClock(full, Math.max(all, clock));
         // Sans alarme, rien à droite : la date peut dépasser l'heure sans gêner.

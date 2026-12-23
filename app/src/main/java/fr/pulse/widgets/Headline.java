@@ -1,6 +1,7 @@
 package fr.pulse.widgets;
 
 import android.content.Context;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.util.DisplayMetrics;
 
@@ -46,9 +47,24 @@ final class Headline {
     /** Le texte entier s'il tient dans la largeur donnée (icône comprise), sinon sa version courte. */
     String fit(Context c, float width) {
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        float w = ClockRenderer.system(dm, 13, Typeface.DEFAULT).measureText(text);
-        if (icon() != 0) w += 19 * dm.density;
-        return w <= width ? text : brief;
+        Paint p = ClockRenderer.system(dm, 13, Typeface.DEFAULT);
+        float room = icon() == 0 ? width : width - 19 * dm.density;
+        if (p.measureText(text) <= room) return text;
+        return p.measureText(brief) <= room ? brief : tiny();
+    }
+
+    /**
+     * L'essentiel : le phénomène sans son niveau (« Vent », la couleur donne le niveau), ou l'heure de la
+     * pluie sans le mot (« 12 min », le parapluie dit le reste).
+     */
+    private String tiny() {
+        if (kind == ALERT) {
+            int from = brief.indexOf(" dès ");
+            if (from > 0) return brief.startsWith("Vigil.") ? "Vigilance" : brief.substring(0, from);
+            int level = brief.lastIndexOf(' ');
+            return level > 0 ? brief.substring(0, level) : brief;
+        }
+        return kind == RAIN ? brief.substring(brief.indexOf(' ') + 1) : brief;
     }
 
     /**

@@ -34,6 +34,8 @@ final class Theme {
     final int background;
     final int clockStyle;      // index dans ClockRenderer.STYLE_NAMES
     final boolean minutesAccent;
+    /** Widget Horloge en grand, d'un bord à l'autre. */
+    final boolean clockLarge;
     final boolean animations;
     /** Onde sur la barre de batterie pendant la charge. */
     final boolean chargeWave;
@@ -49,6 +51,7 @@ final class Theme {
         this.background = background;
         this.clockStyle = clockStyle;
         this.minutesAccent = Prefs.getBool(c, "clock_minutes_accent", true);
+        this.clockLarge = Prefs.getInt(c, "clock_size", 0) == 0;
         this.animations = Prefs.getBool(c, "animations", false);
         this.chargeWave = Prefs.getBool(c, "charge_wave", true);
         this.ramInGb = Prefs.getBool(c, "ram_gb", false);
@@ -74,7 +77,7 @@ final class Theme {
     /** Empreinte des réglages, pour ne pas redessiner un widget inchangé. */
     String fingerprint() {
         return accent + "/" + background + "/" + clockStyle + "/" + minutesAccent + "/" + animations + "/" + ramInGb
-                + "/" + coreBars + "/" + chargeWave;
+                + "/" + coreBars + "/" + chargeWave + "/" + clockLarge;
     }
 
     /**

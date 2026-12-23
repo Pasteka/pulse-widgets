@@ -4,12 +4,12 @@ Widgets d'écran d'accueil pour Android (pensés pour GrapheneOS), en deux confi
 
 - **Pulse · Tout-en-un** : un seul grand widget, pour Niagara Launcher et tous les lanceurs. En-tête fixe (horloge en Google Sans Flex, date, prochaine alarme, puis vigilance météo, sinon pluie dans l'heure, sinon lever ou coucher du soleil) et, en dessous, une page au choix par onglets : **Météo**, **Prévisions**, **Système**. À droite des onglets, un bouton ouvre la liste des profils Android.
 - **Pulse Set** : quatre widgets assortis, pensés pour les piles de widgets de Grace Launcher.
-  - **Horloge** (sans fond) : heure, photo de profil, puis date et alarme calées sous l'heure ; une vigilance ou de la pluie s'affiche sous la photo.
+  - **Horloge** (sans fond) : heure, photo de profil, puis date et alarme calées sous l'heure ; une vigilance ou de la pluie s'affiche sous la photo. L'heure et la photo grandissent avec la hauteur du widget (taille normale en option).
   - **Météo** : conditions actuelles, min/max, vent, humidité, UV, pollen, 5 prochaines heures ; lever et coucher du soleil pendant l'heure qui les précède.
   - **Prévisions** : 6 jours, jauges min/max.
   - **Système** : batterie, autonomie, CPU, RAM, état thermique.
 
-  Réglage conseillé dans Grace : une pile de 196 dp de haut sous l'horloge.
+  Réglage conseillé dans Grace : 120 dp de haut pour l'horloge, et une pile de 196 dp en dessous.
 
 La météo vient de **Breezy Weather**, déjà installé sur le téléphone. Le système : batterie (niveau, état, puissance, autonomie estimée, courbe sur 24 h), processeur, mémoire, température.
 

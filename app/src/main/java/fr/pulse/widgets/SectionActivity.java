@@ -164,6 +164,12 @@ public class SectionActivity extends Activity {
         ui.caption(box, "Style");
         ui.choices(ui.card(box), ClockRenderer.STYLE_NAMES,
                 Prefs.getInt(this, "clock_style", ClockRenderer.DEFAULT_STYLE), i -> set("clock_style", i));
+        ui.caption(box, "Taille du widget Horloge (Pulse Set)");
+        LinearLayout size = ui.card(box);
+        ui.choices(size, new String[] {"Grande, d'un bord à l'autre", "Normale"},
+                Prefs.getInt(this, "clock_size", 0) == 0 ? 0 : 1, i -> set("clock_size", i));
+        ui.info(size, "En grand, l'heure et la photo suivent la hauteur du widget dans le lanceur. "
+                + "Pour la taille maximale dans Grace Launcher : 120.", true);
         ui.caption(box, "Couleurs");
         ui.switchRow(ui.card(box), "Minutes en couleur d'accent", null,
                 Prefs.getBool(this, "clock_minutes_accent", true), (b, on) -> setBool("clock_minutes_accent", on));
@@ -417,7 +423,7 @@ public class SectionActivity extends Activity {
             }
         }
         if (profileIcon != null) {
-            profileIcon.setImageBitmap(Profile.icon(this, t, 52));
+            profileIcon.setImageBitmap(Profile.icon(this, t, 76));
             profileClear.setVisibility(Profile.hasCustom(this) ? View.VISIBLE : View.GONE);
         }
         if (breezyStatus != null) {

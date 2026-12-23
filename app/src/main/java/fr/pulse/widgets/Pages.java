@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Bundle;
 import android.provider.AlarmClock;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -67,13 +68,22 @@ final class Pages {
         return w > 0 ? w : 340;
     }
 
+    /** Hauteur du widget en dp (portrait). */
+    static int heightDp(AppWidgetManager m, int id) {
+        Bundle o = m.getAppWidgetOptions(id);
+        int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        return h > 0 ? h : 120;
+    }
+
     // ---------- En-tête : horloge, date, alarme, soleil ----------
 
     /** En-tête du grand widget : l'horloge à gauche, trois lignes à droite. */
     static void header(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock,
                        Headline line, int widthDp) {
         // Un peu moins haute si le widget est étroit, pour garder 108 dp à la date.
-        int clockWidth = clock(c, v, t, now, imageClock, widthDp - 158, ClockRenderer.headerBelow(c));
+        float widest = (widthDp - 158) * c.getResources().getDisplayMetrics().density / 3.2f;
+        int clockWidth = clock(c, v, t, now, imageClock,
+                Math.max(1, Math.min(ClockRenderer.headerHeight(c), widest)), ClockRenderer.headerBelow(c));
         v.setTextViewText(R.id.hdr_date, Fmt.dateMedium(now));
         v.setTextColor(R.id.hdr_date, t.accent);
         long next = nextAlarm(c);
@@ -83,37 +93,61 @@ final class Pages {
 
     /** Widget Horloge : la date et l'alarme tiennent dans la largeur de l'heure, juste en dessous. */
     static void clockHeader(Context c, RemoteViews v, Theme t, WeatherData w, long now, boolean imageClock,
-                            Headline line, int widthDp) {
-        float d = c.getResources().getDisplayMetrics().density;
-        int clockWidth = clock(c, v, t, now, imageClock, widthDp - 110, 0);
+                            Headline line, int widthDp, int heightDp) {
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        float d = dm.density;
+        boolean photo = Profile.shown(c);
+        ClockSize z = t.clockLarge
+                ? ClockSize.large(widthDp, heightDp, photo, c.getResources().getConfiguration().fontScale)
+                : ClockSize.normal(widthDp, ClockRenderer.headerHeight(c) / d);
+        int side = Math.round(z.side * d), edge = Math.round(4 * d);
+        v.setViewPadding(R.id.root, side, edge, side, edge);
+
+        int clockWidth = clock(c, v, t, now, imageClock, z.digits * d, 0);
+        if (clockWidth == 0) {
+            // Horloge du système : même hauteur de chiffres, à peu près.
+            v.setTextViewTextSize(R.id.clock_h, TypedValue.COMPLEX_UNIT_DIP, z.digits * 1.1f);
+            v.setTextViewTextSize(R.id.clock_m, TypedValue.COMPLEX_UNIT_DIP, z.digits * 1.1f);
+        }
+
         long next = nextAlarm(c);
         String alarm = next == 0 ? null : Fmt.alarm(next, now);
-        UnderClock u = UnderClock.fit(clockWidth - d, d, Fmt.dateMedium(now), Fmt.dateBrief(now), alarm,
-                ClockRenderer.system(c.getResources().getDisplayMetrics(), 13, Typeface.DEFAULT_BOLD)::measureText,
-                ClockRenderer.system(c.getResources().getDisplayMetrics(), 13, Typeface.DEFAULT)::measureText);
+        float icon = 15 * z.textSp / 13;
+        UnderClock u = UnderClock.fit(clockWidth - d, d, icon, Fmt.dateMedium(now), Fmt.dateBrief(now), alarm,
+                ClockRenderer.system(dm, z.textSp, Typeface.DEFAULT_BOLD)::measureText,
+                ClockRenderer.system(dm, z.textSp, Typeface.DEFAULT)::measureText);
         v.setTextViewText(R.id.hdr_date, u.date);
         v.setContentDescription(R.id.hdr_date, Fmt.dateMedium(now));
         v.setTextColor(R.id.hdr_date, t.accent);
+        v.setTextViewTextSize(R.id.hdr_date, TypedValue.COMPLEX_UNIT_SP, z.textSp);
+        v.setTextViewTextSize(R.id.hdr_alarm, TypedValue.COMPLEX_UNIT_SP, z.textSp);
+        v.setViewLayoutWidth(R.id.hdr_alarm_icon, icon, TypedValue.COMPLEX_UNIT_DIP);
+        v.setViewLayoutHeight(R.id.hdr_alarm_icon, icon, TypedValue.COMPLEX_UNIT_DIP);
         alarm(v, t, alarm);
         // Horloge du système (style H ou mode sans service) : largeur inconnue, les textes se suivent.
         if (clockWidth > 0) v.setViewLayoutWidth(R.id.clk_under, u.width, TypedValue.COMPLEX_UNIT_PX);
 
         boolean show = line.kind != Headline.SUN && !line.text.isEmpty();
         if (show) {
-            float left = clockWidth > 0 ? u.width : 160 * d;
-            context(c, v, t, w, line, (widthDp - 40 - 12 - 2) * d - left);
+            float left = clockWidth > 0 ? u.width : z.digits * 3 * d;
+            context(c, v, t, w, line, Math.max(1, (widthDp - 2 * z.side - 12 - 2) * d - left));
         }
         v.setViewVisibility(R.id.hdr_ctx, show ? View.VISIBLE : View.GONE);
+
+        // La photo : aussi haute que l'heure, avec 8 dp de zone tactile en plus à gauche.
+        profile(c, v, t, z.photo);
+        if (photo) {
+            v.setViewLayoutWidth(R.id.profile, z.photo + 8, TypedValue.COMPLEX_UNIT_DIP);
+            v.setViewLayoutHeight(R.id.profile, z.photo + 2, TypedValue.COMPLEX_UNIT_DIP);
+        }
     }
 
-    /** Dessine l'heure ; renvoie la largeur de l'image, ou 0 si l'horloge est tenue par le système. */
-    private static int clock(Context c, RemoteViews v, Theme t, long now, boolean imageClock, int maxDp, float below) {
+    /** Dessine l'heure (height : hauteur des chiffres en pixels) ; renvoie la largeur de l'image, ou 0 si l'horloge est tenue par le système. */
+    private static int clock(Context c, RemoteViews v, Theme t, long now, boolean imageClock, float height,
+                             float below) {
         int width = 0;
         if (imageClock && !ClockRenderer.isNative(t)) {
-            // Trois lignes de haut. L'heure la plus large (00:40) fait 3,2 fois sa hauteur.
-            float widest = maxDp * c.getResources().getDisplayMetrics().density / 3.2f;
-            Bitmap clock = ClockRenderer.render(c, t, now,
-                    Math.max(1, Math.min(ClockRenderer.headerHeight(c), widest)), below);
+            Bitmap clock = ClockRenderer.render(c, t, now, height, below);
             v.setImageViewBitmap(R.id.clock_img, clock);
             width = clock.getWidth();
             v.setViewVisibility(R.id.clock_img, View.VISIBLE);
@@ -195,7 +229,7 @@ final class Pages {
     // ---------- Bouton de changement de profil ----------
 
     /** sizeDp : diamètre de la photo. */
-    static void profile(Context c, RemoteViews v, Theme t, int sizeDp) {
+    static void profile(Context c, RemoteViews v, Theme t, float sizeDp) {
         boolean on = Profile.shown(c);
         v.setViewVisibility(R.id.profile, on ? View.VISIBLE : View.GONE);
         if (!on) return;

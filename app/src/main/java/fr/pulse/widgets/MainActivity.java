@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
                 + "Pour Niagara et tous les lanceurs Android.", true);
         ui.info(ways, "Pulse Set : quatre widgets assortis. Placez « Horloge » en haut, puis « Météo », "
                 + "« Prévisions » et « Système » dans une pile de widgets, à faire glisser. Dans Grace Launcher, "
-                + "réglez la hauteur de la pile sur 196.", true);
+                + "réglez la hauteur de l'horloge sur 120 et celle de la pile sur 196.", true);
         ui.info(ways, "Pour les ajouter : appui long sur l'écran d'accueil → Widgets → Pulse.", true);
     }
 

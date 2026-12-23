@@ -206,7 +206,8 @@ final class Updater {
         }
         for (int id : ids(c, m, ClockWidget.class)) {
             push(m, id, base + "|" + sizeFp(m, id),
-                    () -> ClockWidget.build(c, lastWeather, t, now, imageClock, line, Pages.widthDp(m, id)));
+                    () -> ClockWidget.build(c, lastWeather, t, now, imageClock, line,
+                            Pages.widthDp(m, id), Pages.heightDp(m, id)));
         }
     }
 

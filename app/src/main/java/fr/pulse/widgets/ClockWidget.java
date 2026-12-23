@@ -7,10 +7,9 @@ import android.widget.RemoteViews;
 public class ClockWidget extends SetWidget {
 
     static RemoteViews build(Context c, WeatherData w, Theme t, long now, boolean imageClock, Headline line,
-                             int widthDp) {
+                             int widthDp, int heightDp) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_clock);
-        Pages.clockHeader(c, v, t, w, now, imageClock, line, widthDp);
-        Pages.profile(c, v, t, 52);
+        Pages.clockHeader(c, v, t, w, now, imageClock, line, widthDp, heightDp);
         return v;
     }
 }
