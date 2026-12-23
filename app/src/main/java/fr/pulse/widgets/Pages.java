@@ -97,9 +97,10 @@ final class Pages {
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
         float d = dm.density;
         boolean photo = Profile.shown(c);
-        ClockSize z = t.clockLarge
-                ? ClockSize.large(widthDp, heightDp, photo, c.getResources().getConfiguration().fontScale)
-                : ClockSize.normal(widthDp, ClockRenderer.headerHeight(c) / d);
+        ClockSize z = t.clockSize == ClockSize.NORMAL
+                ? ClockSize.normal(widthDp, ClockRenderer.headerHeight(c) / d)
+                : ClockSize.fill(widthDp, heightDp, photo, c.getResources().getConfiguration().fontScale,
+                        t.clockSize == ClockSize.MEDIUM ? 20 : 0);
         int side = Math.round(z.side * d), edge = Math.round(4 * d);
         v.setViewPadding(R.id.root, side, edge, side, edge);
 
@@ -130,7 +131,7 @@ final class Pages {
         boolean show = line.kind != Headline.SUN && !line.text.isEmpty();
         if (show) {
             float left = clockWidth > 0 ? u.width : z.digits * 3 * d;
-            context(c, v, t, w, line, Math.max(1, (widthDp - 2 * z.side - 12 - 2) * d - left));
+            context(c, v, t, w, line, Math.max(1, (widthDp - 2 * z.side - 6 - 2) * d - left));
         }
         v.setViewVisibility(R.id.hdr_ctx, show ? View.VISIBLE : View.GONE);
 

@@ -97,7 +97,7 @@
             android:id="@+id/hdr_ctx"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
             android:gravity="center_vertical|end"
             android:orientation="horizontal"

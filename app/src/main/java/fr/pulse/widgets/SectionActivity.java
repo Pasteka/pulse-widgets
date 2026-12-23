@@ -166,10 +166,15 @@ public class SectionActivity extends Activity {
                 Prefs.getInt(this, "clock_style", ClockRenderer.DEFAULT_STYLE), i -> set("clock_style", i));
         ui.caption(box, "Taille du widget Horloge (Pulse Set)");
         LinearLayout size = ui.card(box);
-        ui.choices(size, new String[] {"Grande, d'un bord à l'autre", "Normale"},
-                Prefs.getInt(this, "clock_size", 0) == 0 ? 0 : 1, i -> set("clock_size", i));
-        ui.info(size, "En grand, l'heure et la photo suivent la hauteur du widget dans le lanceur. "
-                + "Pour la taille maximale dans Grace Launcher : 120.", true);
+        int[] sizes = {ClockSize.LARGE, ClockSize.MEDIUM, ClockSize.NORMAL};
+        int current = 0;
+        for (int i = 0; i < sizes.length; i++) {
+            if (sizes[i] == Prefs.getInt(this, "clock_size", ClockSize.LARGE)) current = i;
+        }
+        ui.choices(size, new String[] {"Grande, d'un bord à l'autre", "Mesurée, alignée sur le texte des cartes",
+                "Normale"}, current, i -> set("clock_size", sizes[i]));
+        ui.info(size, "« Grande » et « Mesurée » suivent la hauteur du widget dans le lanceur. "
+                + "Hauteur conseillée dans Grace Launcher : 120 pour Grande, 104 pour Mesurée, 88 pour Normale.", true);
         ui.caption(box, "Couleurs");
         ui.switchRow(ui.card(box), "Minutes en couleur d'accent", null,
                 Prefs.getBool(this, "clock_minutes_accent", true), (b, on) -> setBool("clock_minutes_accent", on));
